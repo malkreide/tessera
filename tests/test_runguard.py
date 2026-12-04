@@ -72,6 +72,16 @@ def test_auth_status_ignores_other_errors() -> None:
     assert runguard.auth_status(weird) is None
 
 
+def test_auth_status_reads_httpx_response() -> None:
+    class _Resp:
+        status_code = 401
+
+    class _HTTPStatusError(Exception):
+        response = _Resp()
+
+    assert runguard.auth_status(_HTTPStatusError("401 Unauthorized")) == 401
+
+
 def test_describe_is_short_single_line() -> None:
     text = runguard.describe(_HTTPError(529, "overloaded\n" + "x" * 1000))
     assert text.startswith("_HTTPError (HTTP 529): overloaded"), text
@@ -233,6 +243,43 @@ def test_validate_and_pr_refuse_stale_output() -> None:
         text = err.getvalue()
         assert text.count("aelter als der letzte Crawl") == 2, text
         assert "KEIN PR" in text, text
+
+
+def test_pr_aborts_run_on_rejected_github_token() -> None:
+    cli, steps = _cli()
+    try:
+        from tessera import pr as pr_mod  # noqa: PLC0415
+    except ImportError as exc:
+        raise _Skip(f"tessera.pr nicht importierbar ({exc})") from exc
+    calls = []
+
+    class _Resp:
+        status_code = 401
+
+    class _HTTPStatusError(Exception):
+        response = _Resp()
+
+    def fake_open(proc, process, flags, meta):
+        calls.append(proc.id)
+        raise _HTTPStatusError("Client error '401 Unauthorized'")
+
+    saved = (pr_mod.open_draft_pr, cli.cmd_validate)
+    pr_mod.open_draft_pr = fake_open
+    cli.cmd_validate = lambda cfg, ids: 0
+    try:
+        with _sandbox(cli, steps, None) as (out, raw, err):
+            out.mkdir()
+            for i in ("a", "b"):
+                (out / f"{i}.json").write_text("{}", encoding="utf-8")
+                (raw / i).mkdir(parents=True)
+                (raw / i / "meta.json").write_text("[]", encoding="utf-8")
+                os.utime(raw / i / "meta.json", (1000, 1000))
+            rc = cli.cmd_pr(_cfg("a", "b"), None)
+            text = err.getvalue()
+            assert rc == 1 and calls == ["a"], (rc, calls)
+            assert "GitHub lehnt den Token ab (HTTP 401)" in text and "nicht versucht: b" in text, text
+    finally:
+        pr_mod.open_draft_pr, cli.cmd_validate = saved
 
 
 def main() -> int:

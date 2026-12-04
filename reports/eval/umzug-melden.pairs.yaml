@@ -18,6 +18,8 @@
 # `nicht_belegbar` nur fuer Start-, Entscheidungs- und Endknoten — ob ein
 # fehlender Inhaltsschritt auf den Quellseiten steht, ist ungeprueft.
 # Vom Maintainer am 2026-11-27 bestaetigt (inkl. akteure:).
+# 2026-11-30: Hand-Label 18 an maschinerie-zuerich#399 angeglichen (Paarung
+# inhaltlich unveraendert).
 
 leistung: umzug-melden
 status: bestaetigt
@@ -54,8 +56,8 @@ gruppen:
   - extraktion:
       9: "Wegzug ins Ausland oder Beendigung des Wochenaufenthalts ueber das Online-Formular abmelden"
     hand:
-      18: "Abmeldeerklärung über das Kontaktformular einreichen"
-    notiz: "gleiche Bedingung wie Hand 18; die Extraktion nennt ein Online-Formular, die Handdatei das Kontaktformular — gegen die Quellseite pruefen (Seiten seit L4 geaendert)"
+      18: "Abmeldung über das Online-Formular einreichen"
+    notiz: "gleiche Bedingung und gleicher Kanal; die Handdatei nannte bis maschinerie-zuerich#399 das Kontaktformular (an der Quelle geprueft 2026-11-30)"
   - extraktion:
       10: "Wegzug persoenlich beim Personenmeldeamt melden, wenn online nicht moeglich"
     hand:

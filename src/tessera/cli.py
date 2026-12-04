@@ -127,7 +127,7 @@ def cmd_extract(cfg: SourcesConfig, ids: list[str] | None) -> int:
             # Gilt fuer jede Leistung — kein Weiterversuch.
             print(f"  [{proc.id}] {exc}", file=sys.stderr)
             _report_retired(proc.id, retired)
-            return _abort_extract(procs[index + 1 :])
+            return _abort_run(procs[index + 1 :])
         except SystemExit as exc:
             # z.B. Token-Limit, fehlende Snapshots: nur diese Leistung.
             print(f"  [{proc.id}] {exc}", file=sys.stderr)
@@ -144,7 +144,7 @@ def cmd_extract(cfg: SourcesConfig, ids: list[str] | None) -> int:
                     file=sys.stderr,
                 )
                 _report_retired(proc.id, retired)
-                return _abort_extract(procs[index + 1 :])
+                return _abort_run(procs[index + 1 :])
             print(f"  [{proc.id}] Extraktion fehlgeschlagen — {runguard.describe(exc)}", file=sys.stderr)
             failed.append(proc.id)
             _report_retired(proc.id, retired)
@@ -172,7 +172,7 @@ def _report_retired(proc_id: str, retired: list) -> None:
         print(f"  [{proc_id}] vorige Ausgabe liegt in {names} (nicht mehr verwendet).", file=sys.stderr)
 
 
-def _abort_extract(remaining: list) -> int:
+def _abort_run(remaining: list) -> int:
     if remaining:
         names = ", ".join(p.id for p in remaining)
         print(f"Abbruch des Laufs — nicht versucht: {names}.", file=sys.stderr)
@@ -390,9 +390,11 @@ def cmd_diff(
 
 def cmd_pr(cfg: SourcesConfig, ids: list[str] | None) -> int:
     from . import pr as pr_mod  # noqa: PLC0415
+    from . import runguard  # noqa: PLC0415
 
     rc = 0
-    for proc in _procs_for_extraction(cfg, ids, "pr"):
+    procs = list(_procs_for_extraction(cfg, ids, "pr"))
+    for index, proc in enumerate(procs):
         out_json = OUT / f"{proc.id}.json"
         flags_file = OUT / f"{proc.id}{FLAGS_SUFFIX}"
         if not out_json.exists():
@@ -413,7 +415,22 @@ def cmd_pr(cfg: SourcesConfig, ids: list[str] | None) -> int:
         # open_draft_pr schreibt das Bundle selbst — erst nach dem Abgleich mit
         # einer bestehenden Zieldatei, damit out/outbox/ nie die rohe Extraktion
         # als einreichbaren Stand fuer eine Leistung mit Handdatei enthaelt.
-        pr_mod.open_draft_pr(proc, process, flags, meta)
+        try:
+            pr_mod.open_draft_pr(proc, process, flags, meta)
+        except Exception as exc:  # noqa: BLE001 — eine Leistung darf den Lauf nicht beenden
+            status = runguard.auth_status(exc)
+            if status is not None:
+                # Gilt fuer jede Leistung (derselbe Token) — kein Weiterversuch.
+                print(
+                    f"  [{proc.id}] GitHub lehnt den Token ab (HTTP {status}): GITHUB_TOKEN ungueltig, "
+                    "abgelaufen, widerrufen oder ohne Zugriff auf das Ziel-Repo. Den Token richtet der "
+                    "Maintainer ein (Fine-grained, nur das Ziel-Repo, Contents und Pull requests: "
+                    "Read and write). Nichts eingereicht.",
+                    file=sys.stderr,
+                )
+                return _abort_run(procs[index + 1 :])
+            print(f"  [{proc.id}] PR fehlgeschlagen — {runguard.describe(exc)}", file=sys.stderr)
+            rc = 1
     return rc
 
 

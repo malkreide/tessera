@@ -35,15 +35,19 @@ class MissingKeyError(SystemExit):
 
 def auth_status(exc: BaseException) -> int | None:
     """HTTP-Status 401/403, wenn `exc` (oder eine Ursache in der Kette) eine
-    abgelehnte Anmeldung beim LLM-Anbieter ist; sonst None.
+    abgelehnte Anmeldung beim LLM-Anbieter oder bei GitHub ist; sonst None.
 
-    Liest nur das Attribut `status_code` (pydantic-ai `ModelHTTPError`,
-    anthropic `APIStatusError`) — kein Import der Anbieter-Pakete."""
+    Liest nur `status_code` (pydantic-ai `ModelHTTPError`, anthropic
+    `APIStatusError`) bzw. `response.status_code` (httpx `HTTPStatusError`,
+    GitHub-API in `pr`) — kein Import der Anbieter-Pakete."""
     seen: set[int] = set()
     current: BaseException | None = exc
     while current is not None and id(current) not in seen:
         seen.add(id(current))
         status = getattr(current, "status_code", None)
+        if status is None:
+            # httpx.HTTPStatusError traegt den Status an der Antwort.
+            status = getattr(getattr(current, "response", None), "status_code", None)
         if isinstance(status, int) and status in AUTH_STATUS:
             return status
         current = current.__cause__ or current.__context__
