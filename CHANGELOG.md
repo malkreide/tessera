@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`pr` stops cleanly when GitHub rejects the token.** HTTP 401/403 from the
+  GitHub API now ends the run with a clear message (token invalid, expired,
+  revoked or without access to the target repo) and names the services not
+  tried, instead of a traceback. Any other error ends only that service.
+  Found in the first `pr` run with a token (2026-12-04).
+- **`umzug-melden` pairing follows the corrected hand file.** Hand label 18
+  now reads «Abmeldung über das Online-Formular einreichen»
+  (maschinerie-zuerich#399). The pairing itself is unchanged and stays
+  confirmed.
 - **`extract` no longer leaves stale output behind, and a bad key stops the run
   at once** (`runguard.py`). Before each attempt the previous
   `out/<id>.json` and its flags move to `*.prev`. A failed attempt therefore
