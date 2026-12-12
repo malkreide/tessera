@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Pilot report: addendum «Erster `pr`-Lauf mit Token».** Eight reconciliation
+  PRs (maschinerie-zuerich#404–#411), one per service, each changing only
+  `retrieved_at`; all merged after review on 2026-12-12. The DoD item «one
+  draft PR per service» is met. New finding: every reconciliation PR makes
+  the derived evidence aggregate (`data/belege/zh.json`) stale, so its
+  `check:belege` gate fails until `npm run build:belege` is run. The PRs went
+  through one by one; a proposal for automating this is open for the
+  maintainer. Open items 6 and 8 are done, item 9 is new.
 - **`pr` stops cleanly when GitHub rejects the token.** HTTP 401/403 from the
   GitHub API now ends the run with a clear message (token invalid, expired,
   revoked or without access to the target repo) and names the services not
