@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Pilot report: open item 9 done.** maschinerie-zuerich#413 adds
+  `.github/workflows/tessera-belege.yml`, which regenerates the evidence
+  aggregate on `tessera/*` branches and brings open tessera PRs up to date
+  after each merge to `main` (variant a). The optional secret
+  `TESSERA_BELEGE_TOKEN` is left to the maintainer.
 - **Pilot report: addendum «Erster `pr`-Lauf mit Token».** Eight reconciliation
   PRs (maschinerie-zuerich#404–#411), one per service, each changing only
   `retrieved_at`; all merged after review on 2026-12-12. The DoD item «one
