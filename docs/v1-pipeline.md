@@ -337,11 +337,20 @@ Hochrisiko ein Validator-Fehler — im Normalfall nur ein Hinweis.
 
 ## Definition of Done (v1)
 
-- [ ] `reports/coverage.md` + `reports/scraping-compliance.md` aus echten Abrufen ✅ (vorhanden)
-- [ ] 2–3 Leistungen extrahiert, jede besteht `validate_contract.py` (Exit 0)
-- [ ] jeder rechtlich relevante Wert ist belegter Link (`source_quote`), keine Zahl im Label
-- [ ] ein Draft-PR pro Leistung gegen `maschinerie-zuerich`, mit Reviewer-Checkliste
-- [ ] kein Merge / kein main-Push; keine Keys in Code/Commits/Logs; neue Deps bestaetigt
+Erfüllt am 2026-12-12; Belege im Pilotbericht (`reports/pilot-2026-10.md`).
+
+- [x] `reports/coverage.md` + `reports/scraping-compliance.md` aus echten Abrufen ✅ (vorhanden)
+- [x] 2–3 Leistungen extrahiert, jede besteht `validate_contract.py` (Exit 0) —
+  Pilot mit `fundsache` und `kita-platz`, im Lauf L5 (2026-11-27) acht
+  Leistungen, alle gültig
+- [x] jeder rechtlich relevante Wert ist belegter Link (`source_quote`), keine Zahl im Label —
+  Grounding-Gate; strenger Kardinalregel-Lint im Pilot (L1–L4) ohne Treffer; nicht belegte
+  bindende Werte bleiben `unverifiziert` ohne Zitat
+- [x] ein Draft-PR pro Leistung gegen `maschinerie-zuerich`, mit Reviewer-Checkliste —
+  maschinerie-zuerich#404–#411 (2026-12-11), je ein Abgleich-PR, alle vom
+  Maintainer bzw. auf seine Anweisung gemergt
+- [x] kein Merge / kein main-Push; keine Keys in Code/Commits/Logs; neue Deps bestaetigt —
+  die Pipeline merged nie (`pr` öffnet nur Drafts); Tokens nur über ENV
 
 ---
 

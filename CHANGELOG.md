@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **v1 Definition of Done checked off** in `docs/v1-pipeline.md`, each item
+  with its evidence (pilot report, run L5, maschinerie-zuerich#404–#411).
 - **Pilot report: open item 9 done.** maschinerie-zuerich#413 adds
   `.github/workflows/tessera-belege.yml`, which regenerates the evidence
   aggregate on `tessera/*` branches and brings open tessera PRs up to date
