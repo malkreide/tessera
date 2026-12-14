@@ -89,6 +89,21 @@ def test_describe_is_short_single_line() -> None:
     assert runguard.describe(ValueError()) == "ValueError"
 
 
+def test_safe_console_replaces_unencodable_chars() -> None:
+    raw = io.BytesIO()
+    stream = io.TextIOWrapper(raw, encoding="cp1252")
+    try:
+        print("\u26a0 Flag", file=stream)
+        raise AssertionError("cp1252-Stream haette ohne safe_console werfen muessen")
+    except UnicodeEncodeError:
+        pass
+    runguard.safe_console(stream)
+    print("\u26a0 Flag \u274c Drift, Zürich", file=stream)
+    stream.flush()
+    out = raw.getvalue().decode("cp1252")
+    assert "? Flag ? Drift, Zürich" in out, out
+
+
 def test_missing_key_is_system_exit() -> None:
     assert issubclass(runguard.MissingKeyError, SystemExit)
 
