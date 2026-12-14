@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **No more crash on «⚠»/«❌» in a Windows pipe.** Piped through
+  `Tee-Object`, Python on Windows writes cp1252; a flag with «⚠» aborted
+  `extract` (and «❌» `verify`) with `UnicodeEncodeError` after the first
+  service, so the rest were never tried. `runguard.safe_console()` now sets
+  `errors="replace"` on stdout/stderr at CLI start: such a character prints
+  as «?» and the run goes on. Found in run L6 (2026-12-14).
 - **v1 Definition of Done checked off** in `docs/v1-pipeline.md`, each item
   with its evidence (pilot report, run L5, maschinerie-zuerich#404–#411).
 - **Pilot report: open item 9 done.** maschinerie-zuerich#413 adds

@@ -89,3 +89,24 @@ def stale_reason(out_json: Path, crawl_meta: Path) -> str:
             f"{crawl_meta.name}) — veraltete Extraktion, zuerst `tessera extract`."
         )
     return ""
+
+
+def safe_console(*streams) -> None:
+    """Macht die Konsolen-Ausgabe robust gegen nicht darstellbare Zeichen.
+
+    Anlass (Lauf L6, 2026-12-14): Unter Windows schreibt Python in eine Pipe
+    (`… *>&1 | Tee-Object`) im Zeichensatz der Systemsprache (cp1252). Ein Flag
+    mit «⚠» oder «❌» brach `extract` und `verify` mit UnicodeEncodeError ab —
+    nach der ersten Leistung, die übrigen wurden nicht mehr versucht. Mit
+    `errors="replace"` erscheint ein solches Zeichen als «?»; der Lauf geht
+    weiter. Die Kodierung selbst bleibt unverändert (keine Umlaut-Verluste,
+    wo die Konsole sie darstellen kann)."""
+    import sys  # noqa: PLC0415
+
+    for stream in streams or (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except (ValueError, OSError):  # z.B. bereits geschlossener Stream
+                pass

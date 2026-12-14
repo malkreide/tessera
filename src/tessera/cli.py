@@ -583,6 +583,10 @@ COMMANDS = {
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .runguard import safe_console  # noqa: PLC0415
+
+    # Ein «⚠» in einer cp1252-Pipe (Windows) darf keinen Lauf abbrechen.
+    safe_console()
     parser = argparse.ArgumentParser(prog="tessera", description=__doc__)
     parser.add_argument("command", choices=[*COMMANDS, "verify", "fingerprint", "diff", "eval", "run"])
     parser.add_argument(
