@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from urllib.parse import urldefrag
 
 from .contract import HERKUNFT_SEIT, major_minor
-from .grounding import normalize
+from .grounding import MIN_QUOTE_CHARS, normalize
 
 
 class MergeConflict(Exception):
@@ -59,6 +59,9 @@ class AbgleichReport:
     # Hand-References, deren Zitat die Extraktion auf derselben Seite
     # woertlich wiedergefunden hat (reference_id, label.de).
     refs_confirmed: list[tuple[object, str]] = field(default_factory=list)
+    # Davon nur als Teil eines laengeren Extraktions-Zitats derselben Seite
+    # wiedergefunden (Teilzitat) — ebenfalls wörtlich belegt.
+    refs_confirmed_partial: list[tuple[object, str]] = field(default_factory=list)
     # Davon `unverifiziert` in der Handdatei — Status bleibt, Hinweis an Menschen.
     refs_confirmed_unverified: list[tuple[object, str]] = field(default_factory=list)
     # Hand-References mit Zitat, die die Extraktion NICHT wiedergefunden hat.
@@ -217,6 +220,13 @@ def sync_existing(
         if k is not None:
             in_by_key.setdefault(k, r)
     matched_keys: set[tuple[str, str]] = set()
+    # Fallback fuer Teilzitate: die Extraktion fasst oft zwei Saetze zu einem
+    # Zitat zusammen (z.B. Meldefrist + frueheste Meldung). Steht das Hand-Zitat
+    # vollstaendig in einem Extraktions-Zitat derselben Seite, ist es ebenso
+    # woertlich belegt — das Extraktions-Zitat hat das Grounding-Gate bestanden.
+    in_by_page: dict[str, list[tuple[tuple[str, str], dict]]] = {}
+    for k, r in in_by_key.items():
+        in_by_page.setdefault(k[0], []).append((k, r))
     for r in out.get("references") or []:
         if not isinstance(r, dict):
             continue
@@ -226,11 +236,20 @@ def sync_existing(
             report.refs_without_quote.append(entry)
             continue
         hit = in_by_key.get(k)
+        hit_key = k
+        partial = False
+        if hit is None and len(k[1]) >= MIN_QUOTE_CHARS:
+            for cand_key, cand in in_by_page.get(k[0], []):
+                if k[1] in cand_key[1]:
+                    hit, hit_key, partial = cand, cand_key, True
+                    break
         if hit is None:
             report.refs_not_found.append(entry)
             continue
-        matched_keys.add(k)
+        matched_keys.add(hit_key)
         report.refs_confirmed.append(entry)
+        if partial:
+            report.refs_confirmed_partial.append(entry)
         if r.get("status") == "unverifiziert":
             report.refs_confirmed_unverified.append(entry)
         new_date = hit.get("retrieved_at")

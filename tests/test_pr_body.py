@@ -191,6 +191,7 @@ def test_abgleich_report_lists_changes_and_proposals_neutralised() -> None:
         refreshed=["retrieved_at", "references[1].retrieved_at"],
         refs_confirmed=[(1, "Anmeldefrist")],
         refs_confirmed_unverified=[(1, "Anmeldefrist")],
+        refs_confirmed_partial=[(1, "Anmeldefrist")],
         refs_not_found=[(2, "Hundeabgabe")],
         step_pairs=[([(1, "Hund anmelden")], [(1, "Hund angeschafft")])],
         step_proposals=[
@@ -218,6 +219,7 @@ def test_abgleich_report_lists_changes_and_proposals_neutralised() -> None:
     assert "Abgleich mit der bestehenden Handdatei" in text and "nicht eingespielt" in text
     assert "references[1].retrieved_at" in text
     assert "Davon in der Handdatei `unverifiziert`" in text
+    assert "als Teil eines laengeren Zitats derselben Seite: **1**" in text
     assert "NICHT wiedergefunden" in text and "Hundeabgabe" in text
     assert "Zuordnung Extraktion ↔ Handdatei" in text
     assert "1 Schritt(e) der Extraktion ohne Partner" in text

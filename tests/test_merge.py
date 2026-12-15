@@ -214,6 +214,45 @@ def test_b_same_id_other_quote_is_not_a_match() -> None:
     assert len(report.ref_proposals) == 2
 
 
+def test_b_hand_quote_inside_longer_extraction_quote_is_confirmed() -> None:
+    """Teilzitat (L6, umzug-melden): Die Extraktion fasst zwei Saetze zu einem
+    Zitat zusammen; das Hand-Zitat steht vollstaendig darin, auf derselben Seite
+    -> wiedergefunden (als Teilzitat), Datum aufgefrischt, kein Beleg-Vorschlag."""
+    existing = _existing()
+    existing["references"][0]["source_quote"] = "Melden Sie Ihren Wegzug innert 14 Tagen nach Ihrem Auszug."
+    extraction = _extraction()
+    extraction["references"][0]["source_quote"] = (
+        "Melden Sie Ihren Wegzug innert 14 Tagen nach Ihrem Auszug. "
+        "Die Meldung ist **fruehestens 30 Tage** vor dem geplanten Wegzug moeglich."
+    )
+    out, report = sync_existing(existing, extraction)
+    assert report.refs_confirmed == [(1, "Anmeldefrist")], report.refs_confirmed
+    assert report.refs_confirmed_partial == [(1, "Anmeldefrist")], report.refs_confirmed_partial
+    assert out["references"][0]["retrieved_at"] == "2026-06-14"
+    assert [r["reference_id"] for r in report.ref_proposals] == [2], report.ref_proposals
+
+
+def test_b_partial_match_needs_same_page_and_min_length() -> None:
+    """Teilzitat nur auf DERSELBEN Seite und nur ab MIN_QUOTE_CHARS Zeichen —
+    sonst traefe ein kurzes Fragment wie «Fr. 20» beliebige Stellen."""
+    long_quote = "Melden Sie Ihren Wegzug innert 14 Tagen nach Ihrem Auszug."
+    existing = _existing()
+    existing["references"][0]["source_quote"] = long_quote
+    extraction = _extraction()
+    extraction["references"][0]["source_url"] = "https://www.stadt-zuerich.ch/andere-seite"
+    extraction["references"][0]["source_quote"] = long_quote + " Mehr Text."
+    _, report = sync_existing(existing, extraction)
+    assert report.refs_not_found == [(1, "Anmeldefrist")], "andere Seite darf nicht treffen"
+
+    existing = _existing()
+    existing["references"][0]["source_quote"] = "innert zehn Tagen"  # < 25 Zeichen
+    extraction = _extraction()
+    extraction["references"][0]["source_quote"] = "Melden Sie den Hund innert zehn Tagen an."
+    _, report = sync_existing(existing, extraction)
+    assert report.refs_not_found == [(1, "Anmeldefrist")], "zu kurzes Teilzitat darf nicht treffen"
+    assert report.refs_confirmed_partial == []
+
+
 def test_b_new_reference_is_proposal_not_appended() -> None:
     out, report = sync_existing(_existing(), _extraction())
     assert [r["reference_id"] for r in out["references"]] == [1]
