@@ -11,68 +11,66 @@
 # Entsprechung) oder `Name: ""` (noch offen).
 # Nach dem Pruefen `status: bestaetigt` setzen.
 #
-# Vorschlag von Claude fuer den Lauf L5 vom 2026-11-27, aus dem
+# Vorschlag von Claude fuer den Lauf L6 vom 2026-12-14, aus dem
 # `--propose-pairs`-Entwurf korrigiert. Extraktions-Labels aus der
-# Konsolenausgabe des Laufs uebernommen, Hand-Labels aus maschinerie-zuerich
+# Ausgabe des Laufs uebernommen, Hand-Labels aus maschinerie-zuerich
 # main; out/*.json und die Quellseiten wurden dabei NICHT eingesehen.
-# `nicht_belegbar` nur fuer Start-, Entscheidungs- und Endknoten — ob ein
-# fehlender Inhaltsschritt auf den Quellseiten steht, ist ungeprueft.
-# Vom Maintainer am 2026-11-27 bestaetigt (inkl. akteure:).
+# `nicht_belegbar` nur fuer Start-, Entscheidungs- und Endknoten sowie fuer
+# Handschritte, die schon in L2–L5 als an der Quelle nicht belegt geprueft
+# wurden — ob ein fehlender Inhaltsschritt auf den Quellseiten steht, ist
+# ungeprueft.
 
 leistung: fundsache
-status: bestaetigt
+status: vorschlag
 gruppen:
-  # --- Entsprechungen ---------------------------------------------------------
+  # --- Entsprechungen ------------------------------------------------------------
   - extraktion:
-      1: "Gefundene Sache in Tram oder Bus dem Fahrpersonal geben oder bei ZVV-Contact bzw. VBZ-Beratungsstelle abgeben"
-      2: "Gefundene Sache auf öffentlichem Grund bei einem Polizeiposten oder beim Fundbüro der Stadt Zürich abgeben"
-      3: "Gefundene Sache per Post an das Fundbüro schicken, wenn persönliche Abgabe nicht möglich ist"
-    hand:
-      3: "Fundsache melden oder abgeben"
-    notiz: "Abgabekanaele einzeln extrahiert (wie L2), Handdatei fasst sie zusammen"
-  - extraktion:
-      4: "Online eine Verlust-Anzeige für übrige Artikel machen"
+      1: "Verlust eines Gegenstandes online über Fundservice Schweiz melden"
+      2: "Passende Kategorie wählen und Gegenstand möglichst genau beschreiben, nach Möglichkeit mit Foto"
     hand:
       6: "Verlust melden (Suchauftrag)"
-    notiz: "Verlustmeldung; die Heuristik paarte faelschlich den Ausweis-Sonderfall (Ext 9)"
+    notiz: "Verlustmeldung in zwei Schritten (melden, Kategorie und Beschreibung)"
   - extraktion:
-      7: "Verlierer:in benachrichtigen, wenn der Gegenstand gefunden wurde"
+      3: "Verlierer:in benachrichtigen, wenn der Gegenstand gefunden wurde"
     hand:
       11: "Suchauftrag läuft (Benachrichtigung bei einem Fund)"
-    notiz: "nur die Benachrichtigung (wie L2); die Heuristik paarte mit dem Endzustand Hand 10"
+    notiz: "nur die Benachrichtigung (wie L2/L5)"
   - extraktion:
-      8: "Fundgegenstand im Fundbüro abholen und Gebühr bezahlen"
+      6: "Gefundenen Gegenstand während der Öffnungszeiten im Fundbüro abholen"
+      7: "Bei Abholung eines Fundgegenstandes eine Gebühr erheben"
     hand:
       9: "Gegen Ausweis abholen"
-    notiz: "Abholung; die Heuristik paarte faelschlich mit dem Startknoten Hand 1"
+    notiz: "Abholung samt Gebuehr; in L5 ein Schritt, jetzt getrennt (Gebuehr als Schritt des Fundbueros)"
+  - extraktion:
+      9: "In Tram oder Bus gefundene Sachen dem Fahrpersonal geben oder bei ZVV-Contact abgeben"
+      10: "Auf öffentlichem Grund gefundene Sachen bei einem Polizeiposten oder beim Fundbüro abgeben"
+    hand:
+      3: "Fundsache melden oder abgeben"
+    notiz: "Abgabekanaele einzeln extrahiert (wie L2/L5), Handdatei fasst sie zusammen"
 
-  # --- Nur in der Extraktion --------------------------------------------------
+  # --- Nur in der Extraktion -----------------------------------------------------
   - extraktion:
-      5: "Massenartikel direkt im Fundbüro suchen und abholen"
+      4: "Bei dringendem Bedarf einen Express-Serviceauftrag für bestimmte Gegenstände beantragen"
     hand: {}
-    notiz: "Sonderfall Massenartikel (Selbstsuche statt Verlustmeldung); Handdatei modelliert ihn nicht"
+    notiz: "Zusatzleistung Express-Auftrag; Handdatei modelliert sie nicht (wie L5)"
   - extraktion:
-      6: "Express-Suche für dringend benötigte Gegenstände aus VBZ- oder Forchbahn-Fahrzeugen beantragen"
+      5: "Verlorenen Pass oder Identitätskarte umgehend der Polizei melden"
     hand: {}
-    notiz: "Zusatzleistung; Handdatei modelliert sie nicht"
+    notiz: "Sonderfall Ausweis; Handdatei modelliert ihn nicht (wie L5)"
   - extraktion:
-      9: "Verlust eines Ausweises sofort der Polizei melden und Polizeibericht erhalten"
+      8: "Verlorene und wieder aufgefundene Ausweise einziehen und nicht zurückgeben"
     hand: {}
-    notiz: "Sonderfall Ausweis; Handdatei modelliert ihn nicht"
+    notiz: "Sonderfall Ausweis (behoerdlicher Folgeschritt); Handdatei modelliert ihn nicht (wie L5)"
   - extraktion:
-      10: "Verlorenen und damit ungültigen Ausweis einziehen"
+      11: "Nicht abgeholte Fundgegenstände vom öffentlichen Grund an einer öffentlichen Versteigerung verkaufen"
     hand: {}
-    notiz: "Sonderfall Ausweis (behoerdlicher Folgeschritt); Handdatei modelliert ihn nicht"
+    notiz: "Folge nach Ablauf der Aufbewahrung; Handdatei modelliert sie nicht (wie L5)"
   - extraktion:
-      11: "Nicht abgeholte Fundgegenstände aus dem öffentlichen Verkehr nach Ablauf der Aufbewahrungsfrist öffentlich verkaufen lassen"
+      12: "Nicht abgeholte Fundgegenstände aus öffentlichen Verkehrsmitteln öffentlich verkaufen"
     hand: {}
-    notiz: "Folge nach Ablauf der Aufbewahrung; Handdatei modelliert sie nicht"
-  - extraktion:
-      12: "Nicht abgeholte Fundgegenstände vom öffentlichen Grund nach Ablauf der Aufbewahrungsfrist an öffentlicher Versteigerung verkaufen"
-    hand: {}
-    notiz: "Folge nach Ablauf der Aufbewahrung; Handdatei modelliert sie nicht"
+    notiz: "Folge nach Ablauf der Aufbewahrung; Handdatei modelliert sie nicht (wie L5)"
 
-  # --- Nur in der Handdatei ---------------------------------------------------
+  # --- Nur in der Handdatei ------------------------------------------------------
   - extraktion: {}
     hand:
       1: "Gegenstand gefunden oder verloren"
@@ -114,5 +112,7 @@ gruppen:
     notiz: "Endzustand"
 
 akteure:
-  "Finder:in": person
   "Verlierer:in": person
+  "Finder:in": person
+  "Fundbüro Stadt Zürich": fundbuero
+  "fundsachenverkauf.ch": null

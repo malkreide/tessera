@@ -11,78 +11,73 @@
 # Entsprechung) oder `Name: ""` (noch offen).
 # Nach dem Pruefen `status: bestaetigt` setzen.
 #
-# Vorschlag von Claude fuer den Lauf L5 vom 2026-11-27, aus dem
+# Vorschlag von Claude fuer den Lauf L6 vom 2026-12-14, aus dem
 # `--propose-pairs`-Entwurf korrigiert. Extraktions-Labels aus der
-# Konsolenausgabe des Laufs uebernommen, Hand-Labels aus maschinerie-zuerich
+# Ausgabe des Laufs uebernommen, Hand-Labels aus maschinerie-zuerich
 # main; out/*.json und die Quellseiten wurden dabei NICHT eingesehen.
-# `nicht_belegbar` nur fuer Start-, Entscheidungs- und Endknoten — ob ein
-# fehlender Inhaltsschritt auf den Quellseiten steht, ist ungeprueft.
-# Vom Maintainer am 2026-11-27 bestaetigt (inkl. akteure:).
+# `nicht_belegbar` nur fuer Start-, Entscheidungs- und Endknoten sowie fuer
+# Handschritte, die schon in L2–L5 als an der Quelle nicht belegt geprueft
+# wurden — ob ein fehlender Inhaltsschritt auf den Quellseiten steht, ist
+# ungeprueft.
 
 leistung: kita-platz
-status: bestaetigt
+status: vorschlag
 gruppen:
-  # --- Entsprechungen ---------------------------------------------------------
+  # --- Entsprechungen ------------------------------------------------------------
   - extraktion:
-      1: "Kita oder Tagesfamilie mit subventionierten Plätzen finden"
+      1: "Subventionierte Kita oder Tagesfamilie suchen"
     hand:
       2: "Freien Kita-Platz suchen"
-    notiz: "Platzsuche; die Heuristik paarte faelschlich mit der Entscheidung Hand 3"
+    notiz: "Platzsuche"
   - extraktion:
-      3: "Beitragsfaktorbestätigung beim Schul- und Sportdepartement beantragen"
+      2: "Beitragsfaktorbestätigung beim Schul- und Sportdepartement beantragen"
     hand:
       6: "Beitragsfaktorbestätigung beantragen"
   - extraktion:
-      4: "Finanzielle Situation prüfen und Beitragsfaktor festlegen"
+      3: "Finanzielle Situation prüfen und Beitragsfaktor festlegen"
     hand:
       7: "Einkommen und Vermögen prüfen"
       9: "Beitragsfaktor nach Einkommen und Vermögen berechnen"
-    notiz: "Pruefen und Festlegen in einem Schritt (wie L2–L4); die Heuristik paarte nur Hand 7"
+    notiz: "Pruefen und Festlegen in einem Schritt (wie L2–L5)"
   - extraktion:
-      5: "Bestätigung des subventionsberechtigten Betreuungsumfangs (SBU) beantragen"
-      6: "SBU-Antrag online über «Mein Konto» stellen (bei Erwerbstätigkeit, Freiwilligenarbeit, Aus-/Weiterbildung, Stellensuche)"
-      7: "SBU bei sprachlicher/sozialer Integration über Sozialarbeiter:in oder Familienberatung beantragen"
-      8: "SBU bei gesundheitlichen Gründen über die Hotline beantragen"
+      4: "Bestätigung des subventionsberechtigten Betreuungsumfangs (SBU) beim Sozialdepartement beantragen"
     hand:
       18: "SBU-Bestätigung beantragen (Betreuungsumfang)"
-    notiz: "SBU-Antrag samt Antragswegen je Betreuungsgrund einzeln extrahiert (wie L2–L4)"
+    notiz: "SBU-Antrag; die Antragswege je Betreuungsgrund (L5 Ext 6–8) fehlen in L6"
   - extraktion:
-      9: "SBU ausstellen (Prüfung der benötigten Betreuungstage)"
+      5: "Benötigte Betreuungstage anhand der Pensen berechnen und SBU bestätigen"
     hand:
       19: "Betreuungsumfang prüfen und SBU-Bestätigung ausstellen"
-    notiz: "Pruefen und Ausstellen in einem Schritt; die Heuristik liess ihn ungepaart"
+    notiz: "Pruefen und Bestaetigen in einem Schritt"
   - extraktion:
-      10: "Betreuungsvertrag mit der Kita abschliessen"
-    hand:
-      5: "Betreuungsvertrag mit der Kita abschliessen"
-  - extraktion:
-      11: "Beide Bestätigungen bei der Kitaleitung bei der Anmeldung abgeben"
+      6: "Subventionsunterlagen bei der Anmeldung in der Kita abgeben"
     hand:
       17: "Bei der Anmeldung beide Bestätigungen der Kita abgeben"
   - extraktion:
-      12: "Kind über die Plattform KiBEA mittels Finanzierungsantrag dem Sozialdepartement melden"
+      7: "Subventionsberechtigung prüfen und über Vergabe des subventionierten Platzes entscheiden"
+    hand:
+      3: "Subventionierter Platz frei?"
+    notiz: "Vergabeentscheid der Kita; die Handdatei modelliert ihn als Entscheidungsknoten (in L5 nicht_belegbar)"
+  - extraktion:
+      8: "Kind über die Kollaborationsplattform mittels Finanzierungsantrag beim Sozialdepartement melden"
     hand:
       20: "Kind über KiBEA beim Sozialdepartement melden (Finanzierungsantrag)"
   - extraktion:
-      13: "Finanzierungsantrag bewilligen und Höhe des Elternbeitrags festlegen"
+      9: "Finanzierungsantrag bewilligen und Höhe des Elternbeitrags festlegen"
     hand:
       11: "Finanzierungsantrag bewilligen und Elternbeitrag festlegen"
 
-  # --- Nur in der Extraktion --------------------------------------------------
+  # --- Nur in der Extraktion -----------------------------------------------------
   - extraktion:
-      2: "Finanziellen Anspruch mit dem Online-Beitragsrechner prüfen"
+      10: "Subventionierten Elternbeitrag direkt an die Kita bezahlen"
     hand: {}
-    notiz: "Vorabklaerung per Beitragsrechner; Handdatei modelliert sie nicht"
+    notiz: "Zahlung der Eltern an die Kita; die Handdatei nennt sie nur in der Beschreibung von Hand 11 (wie L4/L5)"
   - extraktion:
-      14: "Reduzierten Elternbeitrag direkt an die Kita bezahlen"
+      11: "Subventionierten Kostenanteil an die Kita überweisen"
     hand: {}
-    notiz: "Zahlung der Eltern an die Kita; die Handdatei nennt sie nur in der Beschreibung von Hand 11 (wie L4)"
-  - extraktion:
-      15: "Subventionierten Kostenanteil der Kita überweisen"
-    hand: {}
-    notiz: "Auszahlung an die Kita, ohne eigenen Handschritt (wie L4); die Heuristik paarte faelschlich mit dem Endzustand Hand 12"
+    notiz: "Auszahlung an die Kita, ohne eigenen Handschritt (wie L4/L5)"
 
-  # --- Nur in der Handdatei ---------------------------------------------------
+  # --- Nur in der Handdatei ------------------------------------------------------
   - extraktion: {}
     hand:
       1: "Betreuungsbedarf für das Kind"
@@ -90,14 +85,13 @@ gruppen:
     notiz: "Startknoten"
   - extraktion: {}
     hand:
-      3: "Subventionierter Platz frei?"
-    nicht_belegbar: true
-    notiz: "Entscheidung"
-  - extraktion: {}
-    hand:
       4: "Auf Warteliste bleiben"
     nicht_belegbar: true
     notiz: "keine Quellseite nennt eine Warteliste (geprueft 2026-10-14)"
+  - extraktion: {}
+    hand:
+      5: "Betreuungsvertrag mit der Kita abschliessen"
+    notiz: "nicht extrahiert; in L5 gepaart (Betreuungsvertrag)"
   - extraktion: {}
     hand:
       8: "Anspruch auf Subventionen?"
@@ -106,7 +100,7 @@ gruppen:
   - extraktion: {}
     hand:
       10: "Beitragsfaktorbestätigung ausstellen (Verfügung)"
-    notiz: "nicht extrahiert (wie L3/L4), nicht vom Gate verworfen"
+    notiz: "nicht extrahiert (wie L3–L5), nicht vom Gate verworfen"
   - extraktion: {}
     hand:
       12: "Subventionierter Kita-Platz"
