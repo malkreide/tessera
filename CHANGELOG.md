@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Step pairings for run L6 (proposal).** `reports/eval/*.pairs.yaml` for
+  `abfall`, `fundsache`, `heiraten`, `kita-platz` and `umzug-melden` follow
+  the re-extraction of 2026-12-14 (pages changed after 2026-11-27); status
+  `vorschlag` until the maintainer confirms. Extraction labels are taken from
+  the `--propose-pairs` output, hand labels from `maschinerie-zuerich` main;
+  `out/*.json` and the source pages were not read. `betreibung`, `parkplatz`
+  and `umwelt` keep their confirmed L5 files.
+
 ### Added
 - **Reconciliation recognises a hand quote inside a longer extracted quote.**
   The extraction often merges two sentences into one quote (e.g. deadline and

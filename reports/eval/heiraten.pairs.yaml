@@ -11,66 +11,57 @@
 # Entsprechung) oder `Name: ""` (noch offen).
 # Nach dem Pruefen `status: bestaetigt` setzen.
 #
-# Vorschlag von Claude fuer den Lauf L5 vom 2026-11-27, aus dem
+# Vorschlag von Claude fuer den Lauf L6 vom 2026-12-14, aus dem
 # `--propose-pairs`-Entwurf korrigiert. Extraktions-Labels aus der
-# Konsolenausgabe des Laufs uebernommen, Hand-Labels aus maschinerie-zuerich
+# Ausgabe des Laufs uebernommen, Hand-Labels aus maschinerie-zuerich
 # main; out/*.json und die Quellseiten wurden dabei NICHT eingesehen.
-# `nicht_belegbar` nur fuer Start-, Entscheidungs- und Endknoten — ob ein
-# fehlender Inhaltsschritt auf den Quellseiten steht, ist ungeprueft.
-# Vom Maintainer am 2026-11-27 bestaetigt (inkl. akteure:).
+# `nicht_belegbar` nur fuer Start-, Entscheidungs- und Endknoten sowie fuer
+# Handschritte, die schon in L2–L5 als an der Quelle nicht belegt geprueft
+# wurden — ob ein fehlender Inhaltsschritt auf den Quellseiten steht, ist
+# ungeprueft.
 
 leistung: heiraten
-status: bestaetigt
+status: vorschlag
 gruppen:
-  # --- Entsprechungen ---------------------------------------------------------
+  # --- Entsprechungen ------------------------------------------------------------
   - extraktion:
-      1: "Bei auslaendischem Pass Kontaktformular ausfuellen (Heirat ausserhalb der Stadt Zuerich)"
-      12: "Bei Schweizer Pass vor dem Hochzeitstermin anrufen, um den Termin fuer die Ehevorbereitung zu vereinbaren (Heirat ausserhalb der Stadt Zuerich)"
-      4: "Am ausgewaehlten Termin ins Stadthaus kommen"
-      5: "Sich ausweisen und Dokumente mitbringen"
-      6: "Formular zur Eheschliessung ausfuellen und unterschreiben"
+      1: "Bei Heirat ausserhalb der Stadt Zuerich mit Schweizer Pass den Termin fuer die Ehevorbereitung telefonisch vereinbaren"
+      2: "Bei Heirat ausserhalb der Stadt Zuerich mit auslaendischem Pass das Kontaktformular ausfuellen"
+      4: "Am ausgewaehlten Termin ins Stadthaus kommen und sich ausweisen"
+      5: "Formular zur Eheschliessung ausfuellen und unterschreiben"
     hand:
       2: "Gesuch um Ehevorbereitung beim Zivilstandsamt einreichen"
-    notiz: "Gesuch in Einzelschritten (Anmeldung je Pass, Termin, Ausweis, Formular)"
+    notiz: "Gesuch in Einzelschritten (Anmeldung je Pass, Termin mit Ausweis, Formular), wie L5"
   - extraktion:
-      11: "Zivilstandsamt am Hochzeitsort ueber Abschluss der Ehevorbereitung informieren (Heirat ausserhalb der Stadt Zuerich)"
+      10: "Abschluss der Ehevorbereitung; bei Hochzeit in der Stadt Zuerich sind Location und Datum reserviert"
+      11: "Bei Heirat ausserhalb der Stadt Zuerich das durchfuehrende Zivilstandsamt ueber den Abschluss informieren"
     hand:
       6: "Ehevorbereitung abschliessen und bestätigen"
-    notiz: "Abschluss der Ehevorbereitung; in der Extraktion nur fuer die Heirat ausserhalb"
+    notiz: "Abschluss der Ehevorbereitung; Ext 10 nennt zusaetzlich die Reservation von Location und Datum (vgl. Hand 7)"
 
-  # --- Nur in der Extraktion --------------------------------------------------
+  # --- Nur in der Extraktion -----------------------------------------------------
   - extraktion:
-      2: "Bei Bedarf anrufen, wenn Sie eine Dolmetschhilfe brauchen"
+      3: "Bei fehlenden Sprachkenntnissen eine Dolmetschhilfe organisieren"
     hand: {}
-    notiz: "Dolmetschhilfe; Handdatei modelliert sie nicht"
+    notiz: "Dolmetschhilfe; Handdatei modelliert sie nicht (wie L5)"
   - extraktion:
-      3: "Liste mit moeglichen Dolmetschhilfen zusenden"
+      6: "Ablauf der Hochzeit besprechen und Bedarf fuer Dolmetschhilfe klaeren"
     hand: {}
-    notiz: "Dolmetschhilfe; Handdatei modelliert sie nicht"
+    notiz: "Besprechung im Vorbereitungsgespraech; Hand 7 (Termin und Lokal vereinbaren) ist enger (wie L5)"
   - extraktion:
-      13: "Eine Person als Dolmetschhilfe auswaehlen und kontaktieren"
+      7: "Hochzeitsdokumente vorbestellen"
     hand: {}
-    notiz: "Dolmetschhilfe; Handdatei modelliert sie nicht"
+    notiz: "Vorbestellung durch das Paar; Hand 10 (Eheurkunde ausstellen) ist der spaetere Amtsschritt (wie L5)"
   - extraktion:
-      7: "Ablauf der Hochzeit besprechen und Bedarf fuer Dolmetschhilfe klaeren"
+      8: "Alle Gebuehren berechnen und Gesamtbetrag mitteilen"
     hand: {}
-    notiz: "Besprechung im Vorbereitungsgespraech; Hand 7 (Termin und Lokal vereinbaren) ist enger"
+    notiz: "Gebuehren; Handdatei fuehrt keinen eigenen Schritt (wie L5)"
   - extraktion:
-      8: "Hochzeitsdokumente vorbestellen"
+      9: "Gesamtbetrag vor Ort bezahlen"
     hand: {}
-    notiz: "Vorbestellung durch das Paar; Hand 10 (Eheurkunde ausstellen) ist der spaetere Amtsschritt — die Heuristik paarte beide"
-  - extraktion:
-      9: "Alle Gebuehren berechnen und Gesamtbetrag mitteilen"
-    hand: {}
-    notiz: "Gebuehren; Handdatei fuehrt keinen eigenen Schritt"
-  - extraktion:
-      10: "Gesamtbetrag vor Ort bezahlen"
-    hand: {}
-    notiz: "Gebuehren; Handdatei fuehrt keinen eigenen Schritt"
+    notiz: "Gebuehren; Handdatei fuehrt keinen eigenen Schritt (wie L5)"
 
-  # --- Nur in der Handdatei ---------------------------------------------------
-  # Seit #106 crawlt heiraten nur noch ehevorbereitung.html; Trauung und
-  # Eheurkunde (Hand 7–10) haben damit keine Quellseite mehr im Crawl.
+  # --- Nur in der Handdatei ------------------------------------------------------
   - extraktion: {}
     hand:
       1: "Entscheidung zu heiraten"
@@ -92,7 +83,7 @@ gruppen:
   - extraktion: {}
     hand:
       7: "Trauungstermin und Trauungslokal vereinbaren"
-    notiz: "nicht extrahiert"
+    notiz: "nicht extrahiert (vgl. Ext 10)"
   - extraktion: {}
     hand:
       8: "Zwei volljährige Trauzeugen bestimmen"
@@ -104,7 +95,7 @@ gruppen:
   - extraktion: {}
     hand:
       10: "Eheurkunde ausstellen"
-    notiz: "nicht extrahiert (vgl. Ext 8)"
+    notiz: "nicht extrahiert (vgl. Ext 7)"
   - extraktion: {}
     hand:
       11: "Verheiratet"
