@@ -19,9 +19,10 @@
 # Handschritte, die schon in L2–L5 als an der Quelle nicht belegt geprueft
 # wurden — ob ein fehlender Inhaltsschritt auf den Quellseiten steht, ist
 # ungeprueft.
+# Vom Maintainer am 2026-12-15 bestaetigt (inkl. akteure:).
 
 leistung: abfall
-status: vorschlag
+status: bestaetigt
 gruppen:
   # --- Entsprechungen ------------------------------------------------------------
   - extraktion:
