@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Reconciliation recognises a hand quote inside a longer extracted quote.**
+  The extraction often merges two sentences into one quote (e.g. deadline and
+  earliest notification). If a hand-file quote of at least
+  `MIN_QUOTE_CHARS` (25) normalised characters appears in full inside an
+  extracted quote from the same page, it now counts as found again (it is
+  verbatim, because the extracted quote passed the grounding gate), its
+  `retrieved_at` is refreshed, and the PR body lists it as a partial quote.
+  Replayed on `umzug-melden` from run L6: 6 instead of 3 references found
+  (6, 7, 8 as partial quotes).
 - **No more crash on «⚠»/«❌» in a Windows pipe.** Piped through
   `Tee-Object`, Python on Windows writes cp1252; a flag with «⚠» aborted
   `extract` (and «❌» `verify`) with `UnicodeEncodeError` after the first

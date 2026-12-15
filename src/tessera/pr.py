@@ -153,6 +153,11 @@ def build_abgleich_report(report: AbgleichReport, path: str) -> str:
     ]
     if report.refs_confirmed:
         lines.append(f"  - {_id_list(report.refs_confirmed)}")
+    if report.refs_confirmed_partial:
+        lines.append(
+            f"  - davon als Teil eines laengeren Zitats derselben Seite: **{len(report.refs_confirmed_partial)}** "
+            f"({_id_list(report.refs_confirmed_partial)})"
+        )
     if report.refs_confirmed_unverified:
         lines += [
             f"- ⚠️ Davon in der Handdatei `unverifiziert`: **{len(report.refs_confirmed_unverified)}** — "
