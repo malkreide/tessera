@@ -221,6 +221,9 @@ def test_abgleich_report_lists_changes_and_proposals_neutralised() -> None:
     assert "Davon in der Handdatei `unverifiziert`" in text
     assert "als Teil eines laengeren Zitats derselben Seite: **1**" in text
     assert "NICHT wiedergefunden" in text and "Hundeabgabe" in text
+    # Handdatei-Zitate prueft erst der Drift-Check im Ziel-Repo, nicht verify --online.
+    assert "npm run check:quotes:drift -- --file x.json" in text
+    assert "`tessera verify --online` prueft nur die Extraktion" in text
     assert "Zuordnung Extraktion ↔ Handdatei" in text
     assert "1 Schritt(e) der Extraktion ohne Partner" in text
     assert "@team" not in text, "LLM-Text muss neutralisiert sein"
@@ -233,6 +236,8 @@ def test_pr_body_abgleich_mode() -> None:
     assert "## Extraktion (JSON, nicht eingespielt)" in body
     assert "References — Kernpruefung" not in body  # Extraktions-Tabelle entfaellt
     assert "`meta.herkunft` bleibt unveraendert" in body
+    assert "--file hund-anmelden.json" in body  # Checkliste: Drift-Check der Handdatei
+    assert "Nicht wiedergefundene Belege geprueft (`tessera verify --online`)" not in body
     assert "Folge-Commit setzt" not in body
     normal = build_pr_body(PROC, _process(), [], META)
     assert "Folge-Commit setzt `tessera`" in normal and "## JSON" in normal

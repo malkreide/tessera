@@ -124,6 +124,15 @@ def _reference_table(refs: list[dict]) -> list[str]:
     return lines
 
 
+def _drift_cmd(path: str) -> str:
+    """Drift-Check der Handdatei im Ziel-Repo. `tessera verify --online` prueft
+    nur `out/<id>.json` (die Extraktion); die Zitate der Handdatei prueft erst
+    maschinerie-zuerichs `extract-quotes.mjs --drift-report` (alle References,
+    auch PDF-Quellen). `--file` wird dort per Dateiname zugeordnet."""
+    name = str(path).replace("\\", "/").rsplit("/", 1)[-1]
+    return f"npm run check:quotes:drift -- --file {name}"
+
+
 def _id_list(items: list[tuple[object, str]]) -> str:
     return ", ".join(f"#{i} «{_md(label)}»" for i, label in items) or "—"
 
@@ -169,7 +178,9 @@ def build_abgleich_report(report: AbgleichReport, path: str) -> str:
         lines += [
             f"- ⚠️ Belege der Handdatei NICHT wiedergefunden: **{len(report.refs_not_found)}** — "
             "die Extraktion hat dieses Zitat nicht geliefert; das heisst nicht, dass es fehlt. "
-            "`tessera verify --online` prueft es gezielt",
+            "Live pruefen laesst es sich nur in maschinerie-zuerich (`stadt-zuerich-next/`): "
+            f"`{_drift_cmd(path)}` — lokal, die GitHub-Runner erreichen die Quellseiten "
+            "nicht. `tessera verify --online` prueft nur die Extraktion, nicht die Handdatei",
             f"  - {_id_list(report.refs_not_found)}",
         ]
     if report.refs_without_quote:
@@ -353,7 +364,8 @@ def build_pr_body(
             "- [ ] Der Diff aendert **nur** `retrieved_at` (Prozess und wiedergefundene Belege)",
             "- [ ] Vorschlaege (Schritte, Belegstellen) geprueft: fehlendes in der Handdatei "
             "von Hand ergaenzt (eigener PR oder hier) oder bewusst verworfen",
-            "- [ ] Nicht wiedergefundene Belege geprueft (`tessera verify --online`)",
+            "- [ ] Nicht wiedergefundene Belege live geprueft "
+            f"(maschinerie-zuerich, `stadt-zuerich-next/`: `{_drift_cmd(proc.id + '.json')}`)",
             "- [ ] `unverifiziert`-Hinweise geprueft; Status nur von Hand setzen",
             "- [ ] `meta.herkunft` bleibt unveraendert (der Abgleich aendert keine Inhalte); "
             "wer Vorschlaege von Hand uebernimmt, fuehrt sie nach",
