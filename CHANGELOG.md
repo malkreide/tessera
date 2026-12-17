@@ -91,6 +91,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its hand references sit only in a Fedlex PDF.
 
 ### Fixed
+- **Reconciliation PR names the right check for unmatched hand quotes.** The
+  body and the reviewer checklist said `tessera verify --online` would check
+  hand references the extraction did not find again. It does not: `verify`
+  only reads `out/<id>.json`. Both now point to the drift check in
+  `maschinerie-zuerich` (`npm run check:quotes:drift -- --file <id>.json` in
+  `stadt-zuerich-next/`), which checks every reference of the hand file live,
+  PDF sources included, and say to run it locally because the GitHub runners
+  cannot reach the source pages. Found in the `kita-platz` dry run of L6.
 - **Merge no longer links a step to a foreign reference.** `reference_ids` a
   step takes over from the extraction (new step, or a gap in a merged pair)
   name the extraction's references. They are now kept only if that reference
