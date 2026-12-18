@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Change baselines after run L6** for `abfall`, `heiraten`, `umzug-melden`,
+  `fundsache` and `kita-platz` (#123): written locally on 2026-12-14 with
+  `tessera fingerprint`, because the GitHub runners cannot reach the source
+  pages. Pilot report open item 10 is done.
 - **Pilot report: addendum «Lauf L6 nach Quellenänderungen».** Five services
   re-run after `diff` found changed pages (2026-12-14). Metrics with the
   confirmed L6 pairings, the cp1252 crash (#117), partial-quote matching
