@@ -253,6 +253,78 @@ def test_b_partial_match_needs_same_page_and_min_length() -> None:
     assert report.refs_confirmed_partial == []
 
 
+# Tabellenzeile wie in tabellen.json: tessera-Form mit Spaltenkoepfen,
+# maschinerie-Form wie html-text.mjs (ohne Koepfe, Zellen mit Leerzeichen).
+_TABELLE = {
+    "https://www.stadt-zuerich.ch/hundeabgabe": [
+        {
+            "tessera": "Hund: Erster Hund; Abgabe: Fr. 200.--",
+            "maschinerie": "Erster Hund Fr. 200.--",
+            "teile": ["Hund: Erster Hund", "Abgabe: Fr. 200.--"],
+        },
+        {
+            "tessera": "Hund: Jeder weitere Hund; Abgabe: Fr. 300.--",
+            "maschinerie": "Jeder weitere Hund Fr. 300.--",
+            "teile": ["Hund: Jeder weitere Hund", "Abgabe: Fr. 300.--"],
+        },
+    ]
+}
+
+
+def _tabellen_extraktion() -> dict:
+    extraction = _extraction()
+    extraction["references"][1]["source_quote"] = (
+        # Zeilen sind in der tessera-Form eigene Absaetze (webcomponents.expand).
+        "Hund: Erster Hund; Abgabe: Fr. 200.--\nHund: Jeder weitere Hund; Abgabe: Fr. 300.--"
+    )
+    return extraction
+
+
+def _hand_mit_tabellenbeleg(quote: str) -> dict:
+    existing = _existing()
+    ref = copy.deepcopy(existing["references"][0])
+    ref.update(
+        reference_id=2,
+        source_url="https://www.stadt-zuerich.ch/hundeabgabe/",
+        source_quote=quote,
+        retrieved_at="2026-01-01",
+    )
+    existing["references"].append(ref)
+    return existing
+
+
+def test_b_table_quote_in_maschinerie_form_is_found() -> None:
+    """Die Handdatei fuehrt Tabellenzitate in maschinerie-Schreibweise; die
+    Extraktion in tessera-Schreibweise. Mit den Tabellenzeilen des Crawls wird
+    der Hand-Beleg wiedergefunden — und das Extraktions-Zitat ist kein Vorschlag."""
+    existing = _hand_mit_tabellenbeleg("Erster Hund Fr. 200.-- Jeder weitere Hund Fr. 300.--")
+    out, report = sync_existing(existing, _tabellen_extraktion(), tables=_TABELLE)
+    assert (2, "Anmeldefrist") in report.refs_confirmed, report.refs_not_found
+    assert report.refs_confirmed_table == [(2, "Anmeldefrist")], report.refs_confirmed_table
+    assert out["references"][1]["retrieved_at"] == "2026-06-14"
+    assert report.ref_proposals == [], report.ref_proposals
+
+
+def test_b_table_quote_partial_match_in_maschinerie_form() -> None:
+    """Auch das Teilzitat (#118) greift auf der umgewandelten Form: die Hand
+    zitiert nur eine der beiden Zeilen."""
+    existing = _hand_mit_tabellenbeleg("Jeder weitere Hund Fr. 300.--")
+    _, report = sync_existing(existing, _tabellen_extraktion(), tables=_TABELLE)
+    assert (2, "Anmeldefrist") in report.refs_confirmed_partial, report.refs_not_found
+    assert (2, "Anmeldefrist") in report.refs_confirmed_table
+    assert report.ref_proposals == [], report.ref_proposals
+
+
+def test_b_table_quote_without_tables_unchanged() -> None:
+    """Ohne tabellen.json (alter Crawl) bleibt alles wie bisher: kein Treffer,
+    das Extraktions-Zitat bleibt Vorschlag."""
+    existing = _hand_mit_tabellenbeleg("Erster Hund Fr. 200.-- Jeder weitere Hund Fr. 300.--")
+    _, report = sync_existing(existing, _tabellen_extraktion())
+    assert (2, "Anmeldefrist") in report.refs_not_found
+    assert report.refs_confirmed_table == []
+    assert [r["reference_id"] for r in report.ref_proposals] == [2]
+
+
 def test_b_new_reference_is_proposal_not_appended() -> None:
     out, report = sync_existing(_existing(), _extraction())
     assert [r["reference_id"] for r in out["references"]] == [1]

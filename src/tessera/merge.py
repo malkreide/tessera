@@ -43,6 +43,7 @@ from urllib.parse import urldefrag
 
 from .contract import HERKUNFT_SEIT, major_minor
 from .grounding import MIN_QUOTE_CHARS, normalize
+from .tabellen import page_key, to_maschinerie
 
 
 class MergeConflict(Exception):
@@ -62,6 +63,9 @@ class AbgleichReport:
     # Davon nur als Teil eines laengeren Extraktions-Zitats derselben Seite
     # wiedergefunden (Teilzitat) — ebenfalls wörtlich belegt.
     refs_confirmed_partial: list[tuple[object, str]] = field(default_factory=list)
+    # Davon ueber die maschinerie-Schreibweise eines Tabellenzitats
+    # wiedergefunden (tabellen.py).
+    refs_confirmed_table: list[tuple[object, str]] = field(default_factory=list)
     # Davon `unverifiziert` in der Handdatei — Status bleibt, Hinweis an Menschen.
     refs_confirmed_unverified: list[tuple[object, str]] = field(default_factory=list)
     # Hand-References mit Zitat, die die Extraktion NICHT wiedergefunden hat.
@@ -186,6 +190,7 @@ def sync_existing(
     *,
     pairing: list[tuple[list, list]] | None = None,
     pairing_note: str = "",
+    tables: dict[str, list[dict]] | None = None,
 ) -> tuple[dict, AbgleichReport]:
     """Gleicht die Extraktion (`incoming`) gegen die Handdatei (`existing`) ab.
 
@@ -193,7 +198,10 @@ def sync_existing(
     Handdatei, in der nur `retrieved_at` (Prozess und wiedergefundene
     References) aufgefrischt ist. `pairing` sind die Gruppen einer bestaetigten,
     aktuellen Paarungsdatei als (Extraktion-IDs, Hand-IDs); ohne sie gelten
-    alle Extraktionsschritte als Vorschlag. Eingaben werden nicht mutiert.
+    alle Extraktionsschritte als Vorschlag. `tables` sind die Tabellenzeilen
+    des Crawls je Seite (`tabellen.load`): ein Tabellenzitat der Extraktion
+    zaehlt dann zusaetzlich in der maschinerie-Schreibweise, in der die
+    Handdatei es fuehrt. Eingaben werden nicht mutiert.
 
     Wirft `MergeConflict` bei kaputtem Objekt oder id-Mismatch.
     """
@@ -219,6 +227,14 @@ def sync_existing(
         k = ref_key(r)
         if k is not None:
             in_by_key.setdefault(k, r)
+    # Tabellenzitate zusaetzlich in maschinerie-Schreibweise (Alias -> Original).
+    alias: dict[tuple[str, str], tuple[str, str]] = {}
+    for k, r in list(in_by_key.items()):
+        conv = to_maschinerie(r.get("source_quote"), (tables or {}).get(page_key(r.get("source_url"))))
+        alt = (k[0], normalize(conv.quote))
+        if conv.converted and alt[1] and alt not in in_by_key:
+            in_by_key[alt] = r
+            alias[alt] = k
     matched_keys: set[tuple[str, str]] = set()
     # Fallback fuer Teilzitate: die Extraktion fasst oft zwei Saetze zu einem
     # Zitat zusammen (z.B. Meldefrist + frueheste Meldung). Steht das Hand-Zitat
@@ -246,10 +262,12 @@ def sync_existing(
         if hit is None:
             report.refs_not_found.append(entry)
             continue
-        matched_keys.add(hit_key)
+        matched_keys.add(alias.get(hit_key, hit_key))
         report.refs_confirmed.append(entry)
         if partial:
             report.refs_confirmed_partial.append(entry)
+        if hit_key in alias:
+            report.refs_confirmed_table.append(entry)
         if r.get("status") == "unverifiziert":
             report.refs_confirmed_unverified.append(entry)
         new_date = hit.get("retrieved_at")
