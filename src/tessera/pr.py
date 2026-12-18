@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:  # nur Typhinweise — kein Laufzeit-Import von config (pydantic/yaml)
     from .config import ProcessSource
 
+from . import tabellen
 from .grounding import BRIDGE_FLAG_PREFIX
 from .merge import AbgleichReport, MergeConflict, apply_herkunft, sync_existing
 from .plausibility import ACTOR_FLAG_PREFIX, ORDER_FLAG_PREFIX
@@ -122,6 +123,72 @@ def _reference_table(refs: list[dict]) -> list[str]:
         )
     lines.append("")
     return lines
+
+
+# (reference_id, Label de, Zitat in tessera-Form, Ergebnis der Umwandlung)
+TabellenHinweis = tuple[object, str, str, tabellen.Umwandlung]
+
+
+def convert_table_quotes(
+    refs: list, tables: dict[str, list[dict]] | None
+) -> tuple[list, list[TabellenHinweis]]:
+    """Tabellenzitate in die maschinerie-Schreibweise bringen — nur fuer die
+    Ausgabe an maschinerie (Buendel, Beleg-Vorschlaege). Gibt Kopien zurueck;
+    `out/<id>.json` und alle Gates bleiben in tessera-Form. Nicht umwandelbare
+    Zitate bleiben unveraendert und kommen als Hinweis zurueck."""
+    out: list = []
+    notes: list[TabellenHinweis] = []
+    for r in refs or []:
+        if not isinstance(r, dict):
+            out.append(r)
+            continue
+        rows = (tables or {}).get(tabellen.page_key(r.get("source_url")))
+        conv = tabellen.to_maschinerie(r.get("source_quote"), rows)
+        if conv.is_table or conv.unit_lost:
+            label = r.get("label")
+            label_de = label.get("de", "?") if isinstance(label, dict) else "?"
+            notes.append((r.get("reference_id"), label_de, r.get("source_quote") or "", conv))
+        if conv.converted and not conv.problem:
+            r = {**r, "source_quote": conv.quote}
+        out.append(r)
+    return out, notes
+
+
+def build_table_notes(notes: list[TabellenHinweis]) -> list[str]:
+    """Abschnitt fuer den PR-Body: welche Zitate umgewandelt wurden (mit der
+    tessera-Form zum Nachvollziehen) und welche von Hand zu pruefen sind."""
+    if not notes:
+        return []
+    lines = [
+        "## Tabellenzitate — in maschinerie-Schreibweise",
+        "",
+        "Die Quellseiten rendern Tabellen als Web-Komponente. tessera liest jede Zeile",
+        "mit Spaltenkoepfen («Kopf: Zelle; Kopf: Zelle»), maschinerie (`check:refs`)",
+        "ohne Koepfe, Zellen durch Leerzeichen getrennt. Was an maschinerie geht, steht",
+        "in deren Schreibweise; die tessera-Form steht hier zum Vergleich.",
+        "",
+    ]
+    for ref_id, label, orig, conv in notes:
+        head = f"#{ref_id} «{_md(label)}»"
+        if conv.problem:
+            lines.append(
+                f"- ⚠️ {head}: Tabellenzitat nicht umwandelbar ({_md(conv.problem)}), von Hand pruefen — "
+                f"bleibt in tessera-Form: {_md_code(orig)}"
+            )
+            continue
+        if conv.converted:
+            lines.append(f"- {head}: umgewandelt; tessera-Form: {_md_code(orig)}")
+        if conv.unit_lost:
+            lines.append(
+                f"- ⚠️ {head}: Einheit fehlt nach Umwandlung — sie stand nur im Spaltenkopf. "
+                "Pruefen, ob Zitat und Label den Wert noch eindeutig belegen"
+            )
+    lines.append("")
+    return lines
+
+
+def _table_review_needed(notes: list[TabellenHinweis] | None) -> bool:
+    return any(conv.problem or conv.unit_lost for _, _, _, conv in notes or [])
 
 
 def _drift_cmd(path: str) -> str:
@@ -279,10 +346,14 @@ def build_pr_body(
     flags: list[str],
     crawl_meta: list[dict],
     abgleich: str | None = None,
+    table_notes: list[TabellenHinweis] | None = None,
 ) -> str:
-    """PR-Body. `process` ist immer die Extraktion. Mit `abgleich` (gerenderter
-    `build_abgleich_report`) ist es ein Abgleich-PR gegen eine bestehende
-    Handdatei: die Extraktion ist dann nicht eingespielt, sondern Vorschlag."""
+    """PR-Body. `process` ist die Extraktion bzw. ohne `abgleich` der
+    eingereichte Stand (Tabellenzitate in maschinerie-Schreibweise, siehe
+    `convert_table_quotes`). Mit `abgleich` (gerenderter `build_abgleich_report`)
+    ist es ein Abgleich-PR gegen eine bestehende Handdatei: die Extraktion ist
+    dann nicht eingespielt, sondern Vorschlag. `table_notes` listet umgewandelte
+    und nicht umwandelbare Tabellenzitate."""
     refs = process.get("references", [])
     verified = [r for r in refs if r.get("status", "verifiziert") == "verifiziert"]
     open_refs = [r for r in refs if r.get("status") == "unverifiziert"]
@@ -313,6 +384,7 @@ def build_pr_body(
     lines.append("")
     if refs and not abgleich:
         lines += _reference_table(refs)
+    lines += build_table_notes(table_notes or [])
     bridges = [f for f in flags if str(f).startswith(BRIDGE_FLAG_PREFIX)]
     other_flags = [f for f in flags if not str(f).startswith(BRIDGE_FLAG_PREFIX)]
     if bridges:
@@ -353,6 +425,11 @@ def build_pr_body(
         lines.append(
             "- [ ] **Ueberbrueckte Kanten geprueft**: jede oben gelistete Kante entspricht "
             "der offiziellen Abfolge oder wurde korrigiert"
+        )
+    if _table_review_needed(table_notes):
+        lines.append(
+            "- [ ] **Tabellenzitate geprueft**: nicht umwandelbare Zitate und solche ohne "
+            "Einheit (oben) gegen die Originalseite geprueft und von Hand angepasst"
         )
     if any(str(f).startswith((ORDER_FLAG_PREFIX, ACTOR_FLAG_PREFIX)) for f in flags):
         lines.append(
@@ -547,14 +624,19 @@ def open_draft_pr(
         existing_sha: str | None = None
         abgleich: AbgleichReport | None = None
         final_process = process
+        # Tabellenzeilen des Crawls (fehlen bei Crawls vor tabellen.json):
+        # Abgleich und Ausgabe an maschinerie in deren Schreibweise.
+        tables = tabellen.load(proc.id)
+        table_notes: list[TabellenHinweis] = []
         if existing.status_code == 200:
             existing_sha = existing.json()["sha"]
             try:
                 existing_doc = json.loads(base64.b64decode(existing.json()["content"]).decode("utf-8"))
                 pairing, pairing_note = load_pairing(proc.id, process, existing_doc)
                 final_process, abgleich = sync_existing(
-                    existing_doc, process, pairing=pairing, pairing_note=pairing_note
+                    existing_doc, process, pairing=pairing, pairing_note=pairing_note, tables=tables
                 )
+                abgleich.ref_proposals, table_notes = convert_table_quotes(abgleich.ref_proposals, tables)
             except (MergeConflict, json.JSONDecodeError, ValueError) as exc:
                 print(
                     f"  [{proc.id}] Bestehende Datei {path} nicht abgleichbar ({exc}) — UEBERSPRUNGEN, kein PR.",
@@ -568,12 +650,19 @@ def open_draft_pr(
                 f"{len(abgleich.ref_proposals)} Beleg-Vorschlag/-Vorschlaege."
             )
 
+        else:
+            # Neue Leistung: nur die eingereichte Kopie wird umgewandelt,
+            # out/<id>.json bleibt in tessera-Form.
+            if isinstance(process.get("references"), list):
+                refs, table_notes = convert_table_quotes(process["references"], tables)
+                final_process = {**process, "references": refs}
         body = build_pr_body(
             proc,
-            process,
+            process if abgleich else final_process,
             flags,
             crawl_meta,
             abgleich=build_abgleich_report(abgleich, path) if abgleich else None,
+            table_notes=table_notes,
         )
         bundle_dir = write_bundle(proc, final_process, body)  # lokales Artefakt = eingereichter Stand
 

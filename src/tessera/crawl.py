@@ -14,7 +14,9 @@ Multi-modaler Fetch mit Auto-Erkennung, in der richtigen Reihenfolge:
 
 Jeder Snapshot landet unter reports/raw/<id>/ mit meta.json (URL, Abrufdatum,
 Extraktor, HTTP-Status, tri-state Erreichbarkeit, SPA-Verdacht). Diese Snapshots
-sind der EINZIGE Belegkorpus fuer das Grounding-Gate.
+sind der EINZIGE Belegkorpus fuer das Grounding-Gate. Daneben `tabellen.json`:
+die Zeilen der stzh-Datentabellen in tessera- und maschinerie-Schreibweise
+(nur fuer die Umwandlung an der Grenze, `tabellen.py`).
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from . import preflight, reach, webcomponents
+from . import preflight, reach, tabellen, webcomponents
 from .config import ROOT, ProcessSource, SourcesConfig
 from .verify import looks_like_spa
 
@@ -120,9 +122,14 @@ def crawl_process(proc: ProcessSource, cfg: SourcesConfig) -> Path:
     outdir = RAW / proc.id
     outdir.mkdir(parents=True, exist_ok=True)
     meta = []
+    # Zeilenpaare der stzh-Datentabellen je Seite (tessera- und maschinerie-
+    # Schreibweise) fuer die Umwandlung an der Grenze (tabellen.py).
+    tables: dict[str, list[dict]] = {}
     with httpx.Client(headers={"User-Agent": ua}, timeout=30, follow_redirects=True) as client:
         for i, url in enumerate(proc.official_urls, start=1):
             md, status, raw, state = _ssr_fetch(client, url)
+            if state == reach.OK and raw:
+                tables[url] = webcomponents.table_rows(raw)
             extractor = "httpx+trafilatura"
             spa = state == reach.OK and looks_like_spa(raw, md)
             if spa:
@@ -154,6 +161,7 @@ def crawl_process(proc: ProcessSource, cfg: SourcesConfig) -> Path:
             print(f"  [{proc.id}] {url} -> {fname} ({status}/{state}, {len(md)} Zeichen){note}")
             time.sleep(delay)
     (outdir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    tabellen.save(proc.id, tables, RAW)
     return outdir
 
 
