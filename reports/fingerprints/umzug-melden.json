@@ -1,23 +1,23 @@
 {
   "id": "umzug-melden",
-  "retrieved_at": "2026-11-26",
+  "retrieved_at": "2026-12-14",
   "urls": [
     {
       "url": "https://www.stadt-zuerich.ch/de/lebenslagen/einwohner-services/umziehen-melden/zuzug.html",
-      "sha256": "8f20003e9f575f4cbbd4ba4bded291dd1ac53d83545bf805b2fc6c1f7ed90e5e",
-      "chars": 3720,
+      "sha256": "776fb7aecce9dc8f37b7d1cc6d81ab3f13988c94799c65d2aa868c9f4c930f2d",
+      "chars": 3908,
       "text_file": "umzug-melden/01-zuzug.txt"
     },
     {
       "url": "https://www.stadt-zuerich.ch/de/lebenslagen/einwohner-services/umziehen-melden/umzug.html",
-      "sha256": "d6d878724ff896dd911dca81fcc8ef9e3575c62873a5938940145252ea206670",
-      "chars": 3321,
+      "sha256": "1d9c797f16e7288cc39188331a46bcdff78e68eacf72c9b5983bc6b4912c4b51",
+      "chars": 3831,
       "text_file": "umzug-melden/02-umzug.txt"
     },
     {
       "url": "https://www.stadt-zuerich.ch/de/lebenslagen/einwohner-services/umziehen-melden/wegzug.html",
-      "sha256": "cae1f5b6c92051ee085051a95bb8be22f53b2db15cc291ae5279c43ef94cec44",
-      "chars": 1959,
+      "sha256": "d95637c928b6cd5b9c506f1c14f81b6b52ce1a996ceb917258f505e7afac44fc",
+      "chars": 2223,
       "text_file": "umzug-melden/03-wegzug.txt"
     }
   ]

@@ -1,17 +1,17 @@
 {
   "id": "fundsache",
-  "retrieved_at": "2026-10-14",
+  "retrieved_at": "2026-12-14",
   "urls": [
     {
       "url": "https://www.stadt-zuerich.ch/vbz/de/beratung-service/fundbuero.html",
-      "sha256": "2501f96141836026907b467ad77202cacff1e3df38ab28873e78e90341bb403d",
-      "chars": 1563,
+      "sha256": "0b096bc6bf27a95138cae327fa21cc0f03192d7a5cda6926dec1654fa07620a6",
+      "chars": 1273,
       "text_file": "fundsache/01-fundbuero.txt"
     },
     {
       "url": "https://www.stadt-zuerich.ch/vbz/de/beratung-service/fundbuero/verloren.html",
-      "sha256": "accd60c8fc1e6368d2033824f47366fd4ff42f9ea6c9c18da852d07959da7055",
-      "chars": 2900,
+      "sha256": "9c99d064a265478c2f7151f57bf1774ec4b616902988a85809f0be34265635eb",
+      "chars": 3587,
       "text_file": "fundsache/02-verloren.txt"
     },
     {
