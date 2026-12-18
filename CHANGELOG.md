@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **change-diff no longer stays silently green when it checked nothing** (#126).
+  In the run of 2026-12-15 the GitHub runner could not reach `stadt-zuerich.ch`. The gate
+  then blocked every service, the run passed, and the findings issue (#44) kept
+  its stale state without notice. `tessera diff --json` now reports `checked`
+  (pages actually compared) per service. A run with 0 compared pages despite
+  baselines (unreachable sources, or an empty/broken `diff.json`) writes a
+  warning and a job summary, and opens a rolling issue
+  «Änderungsprüfung ohne Ergebnis — lokal prüfen» (label `source-change-blind`)
+  with the local fallback. When that issue is opened, the open findings issue
+  gets a one-time note. The blind issue closes itself once a run compares pages
+  again. A broken `diff.json` can no longer close the findings issue as resolved.
+
 ### Added
 - **Table quotes in maschinerie's spelling at the boundary** (#125). The crawl
   writes `reports/raw/<id>/tabellen.json` with each table row in both forms:

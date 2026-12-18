@@ -277,7 +277,36 @@ def test_report_to_dict_shape() -> None:
             "removed",
             "unchanged",
             "data_problem",
+            "checked",
         }
+        assert d["checked"] == 1
+
+    _with_tmp_fingerprints(body)
+
+
+def test_checked_counts_only_compared_pages() -> None:
+    """Nur verglichene Seiten zaehlen. Ein Lauf, in dem alles gesperrt oder
+    nicht erreichbar war, hat checked_total 0 — keine Entwarnung (der Cron
+    meldet das sichtbar, statt still gruen zu bleiben)."""
+
+    def body() -> None:
+        proc = _Proc("svc", [URL_A, URL_B])
+        ok = {URL_A: ("A", reach.OK), URL_B: ("B", reach.OK)}
+        diff_mod.write_fingerprints(
+            "svc", diff_mod.build_entries(proc, _fetcher(ok), "2026-06-29"), "2026-06-29"
+        )
+
+        mixed = {URL_A: ("A", reach.OK), URL_B: ("", reach.NETERROR)}
+        rep = diff_mod.diff_process(proc, _fetcher(mixed))
+        assert rep.checked == 1 and rep.env, rep
+
+        blind = {URL_A: ("", reach.NETERROR), URL_B: ("", reach.BLOCKED)}
+        d = diff_mod.report_to_dict(diff_mod.diff_process(proc, _fetcher(blind)))
+        assert d["checked"] == 0
+        gated = {"id": "andere", "gated": "Nutzungsbedingungen nicht freigegeben", "checked": 0}
+        assert diff_mod.checked_total([d, gated]) == 0
+        assert diff_mod.checked_total([d, diff_mod.report_to_dict(rep)]) == 1
+        assert diff_mod.checked_total([]) == 0, "leeres/abgestuerztes diff.json ist keine Entwarnung"
 
     _with_tmp_fingerprints(body)
 

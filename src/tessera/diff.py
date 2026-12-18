@@ -190,6 +190,13 @@ class DiffReport:
     def touched(self) -> bool:
         return bool(self.changed or self.dead or self.env or self.new or self.removed)
 
+    @property
+    def checked(self) -> int:
+        """Seiten, die tatsaechlich verglichen wurden (unveraendert, geaendert
+        oder tot). Umgebungsbefunde und neue URLs zaehlen nicht: dort weiss der
+        Lauf nichts ueber den Stand der Seite."""
+        return len(self.unchanged) + len(self.changed) + len(self.dead)
+
 
 def report_to_dict(rep: DiffReport) -> dict:
     """Maschinenlesbare Fassung eines DiffReports (fuer `diff --json` -> Cron/Issue)."""
@@ -204,7 +211,16 @@ def report_to_dict(rep: DiffReport) -> dict:
         "unchanged": rep.unchanged,
         "excerpts": rep.excerpts,
         "data_problem": rep.data_problem,
+        "checked": rep.checked,
     }
+
+
+def checked_total(results: list[dict]) -> int:
+    """Verglichene Seiten ueber alle Leistungen eines Laufs. Gesperrte
+    Leistungen (`gated`) zaehlen 0. Ist das Ergebnis 0, obwohl es Baselines
+    gibt, hat der Lauf nichts geprueft (z.B. Quellseiten vom Runner aus nicht
+    erreichbar) — das ist KEINE Entwarnung."""
+    return sum(r.get("checked") or 0 for r in results if isinstance(r, dict))
 
 
 def diff_process(proc: ProcessSource, fetch) -> DiffReport:

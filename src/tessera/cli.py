@@ -334,8 +334,10 @@ def cmd_diff(
     oeffnet/aktualisiert daraus ein GitHub-Issue.
 
     Steht hinter dem robots-/ToU-Gate: eine gesperrte Leistung wird nicht
-    abgerufen, sondern als `{"id", "gated": grund}` gemeldet (Hinweis, kein
-    Fehler) — der Cron darf daraus NICHT «keine Aenderung» schliessen."""
+    abgerufen, sondern als `{"id", "gated": grund, "checked": 0}` gemeldet
+    (Hinweis, kein Fehler) — der Cron darf daraus NICHT «keine Aenderung»
+    schliessen. `checked` zaehlt je Leistung die tatsaechlich verglichenen
+    Seiten; ist die Summe 0, hat der Lauf nichts geprueft."""
     from . import diff as diff_mod  # noqa: PLC0415
     from . import preflight  # noqa: PLC0415
 
@@ -349,7 +351,7 @@ def cmd_diff(
         for proc in _procs(cfg, ids):
             reason = preflight.crawl_gate_reason(proc)
             if reason:
-                results.append({"id": proc.id, "gated": reason})
+                results.append({"id": proc.id, "gated": reason, "checked": 0})
                 out(f"  [{proc.id}] nicht geprueft (Gate): {reason}")
                 continue
             rep = diff_mod.diff_process(proc, fetch)
@@ -383,6 +385,13 @@ def cmd_diff(
                 rc = 1
     finally:
         client.close()
+    if any(not r.get("no_baseline") for r in results) and diff_mod.checked_total(results) == 0:
+        # Ohne eine einzige verglichene Seite ist «keine Aenderung» keine
+        # Aussage. Laut melden, damit der Lauf nicht als Entwarnung gelesen wird.
+        out(
+            "  ⚠️ KEINE einzige Seite geprueft (gesperrt oder nicht erreichbar) — "
+            "dieser Lauf sagt nichts ueber Quellaenderungen aus."
+        )
     if as_json:
         print(json.dumps(results, indent=2, ensure_ascii=False))
     return rc

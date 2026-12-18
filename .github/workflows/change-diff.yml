@@ -24,6 +24,15 @@ name: change-diff
 # ist git-ignoriert, darum laeuft hier zuerst `tessera preflight`. Gesperrte
 # Leistungen erscheinen in diff.json als {"id", "gated"} — sie wurden NICHT
 # geprueft, also schliesst der Lauf ein offenes Issue dann NICHT als erledigt.
+#
+# BLINDER LAUF: Hat der Lauf keine einzige Seite verglichen (Summe `checked` = 0,
+# z.B. weil der Runner die Quelldomain oder ihre ToU-Seite nicht erreicht, oder
+# weil diff.json leer/kaputt ist), ist das KEINE Entwarnung. Der Lauf meldet das
+# sichtbar: Warnung im Log und in der Job-Zusammenfassung, ein eigenes rollendes
+# Issue (Label "source-change-blind") mit dem Ersatzweg (lokaler `tessera diff`),
+# und einmalig ein Hinweis im offenen Befund-Issue, dass dessen Stand veraltet
+# sein kann. Das Befund-Issue bleibt unveraendert offen. Prueft ein spaeterer
+# Lauf wieder, schliesst sich das Blind-Issue selbst.
 
 on:
   schedule:
@@ -79,9 +88,108 @@ jobs:
           script: |
             const fs = require('fs');
             let reports = [];
-            try { reports = JSON.parse(fs.readFileSync('diff.json', 'utf8')); } catch (e) {}
+            let parseError = '';
+            try { reports = JSON.parse(fs.readFileSync('diff.json', 'utf8')); } catch (e) { parseError = String(e); }
+            if (!Array.isArray(reports)) { parseError = parseError || 'diff.json ist keine Liste'; reports = []; }
             const LABEL = 'source-change';
             const TITLE = 'Quelländerung erkannt — Re-Extraktion prüfen';
+            const BLIND_LABEL = 'source-change-blind';
+            const BLIND_TITLE = 'Änderungsprüfung ohne Ergebnis — lokal prüfen';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const now = new Date().toISOString();
+            const repo = { owner: context.repo.owner, repo: context.repo.repo };
+
+            const ensureLabel = async (name, color, description) => {
+              try { await github.rest.issues.getLabel({ ...repo, name }); }
+              catch (e) { await github.rest.issues.createLabel({ ...repo, name, color, description }); }
+            };
+            const findOpen = async (label, title) => {
+              const list = await github.paginate(github.rest.issues.listForRepo, {
+                ...repo, state: 'open', labels: label, per_page: 50,
+              });
+              return list.find(i => i.title === title);
+            };
+
+            // Wie viele Seiten hat der Lauf tatsaechlich verglichen? (diff.py:
+            // `checked` je Leistung; gesperrte zaehlen 0.) 0 bei vorhandenen
+            // Baselines = blinder Lauf, keine Entwarnung.
+            const baselines = (() => {
+              try { return fs.readdirSync('reports/fingerprints').filter(f => f.endsWith('.json')).length; }
+              catch (e) { return 0; }
+            })();
+            const checked = reports.reduce((n, r) => n + (Number(r && r.checked) || 0), 0);
+            const notChecked = reports.filter(r => r && (r.gated || ((r.env || []).length && !r.checked)));
+            const blind = baselines > 0 && checked === 0;
+
+            await core.summary
+              .addHeading('change-diff', 2)
+              .addRaw(`Baselines: ${baselines} · verglichene Seiten: ${checked}` + (blind ? ' · ⚠️ <b>Lauf ohne Prüfung</b>' : ''), true)
+              .addList(notChecked.map(r => `${r.id}: ${r.gated || 'nicht erreichbar: ' + (r.env || []).join(', ')}`))
+              .write();
+
+            if (blind) {
+              const why = parseError
+                ? `diff.json nicht lesbar (${parseError}).`
+                : 'Keine einzige Quellseite verglichen — gesperrt oder vom Runner aus nicht erreichbar.';
+              core.warning(`Änderungsprüfung ohne Ergebnis: ${why} Kein Befund heisst hier NICHT «keine Änderung».`);
+              const bodyLines = [
+                'Der wöchentliche `change-diff`-Lauf hat **keine einzige Quellseite geprüft**.',
+                'Das ist keine Entwarnung: Änderungen an den Quellseiten bleiben so unbemerkt.',
+                '',
+                `Grund: ${why}`,
+                '',
+                `Letzter Lauf ohne Prüfung: ${now} · [Workflow-Log](${runUrl})`,
+                '',
+              ];
+              if (notChecked.length) {
+                bodyLines.push('### Nicht geprüft', '');
+                for (const r of notChecked) bodyLines.push(`- \`${r.id}\`: ${r.gated || 'nicht erreichbar: ' + (r.env || []).join(', ')}`);
+                bodyLines.push('');
+              }
+              bodyLines.push(
+                '**Ersatzweg:** lokal beim Maintainer `tessera preflight`, dann',
+                '`tessera diff --id <leistung> …` für alle Leistungen mit Baseline in `reports/fingerprints/`.',
+                'Dieses Issue schliesst sich selbst, sobald ein Lauf wieder Seiten vergleicht.',
+              );
+              const blindBody = bodyLines.join('\n');
+              await ensureLabel(BLIND_LABEL, 'd93f0b', 'change-diff hat nichts geprüft — lokal prüfen');
+              const blindIssue = await findOpen(BLIND_LABEL, BLIND_TITLE);
+              if (blindIssue) {
+                await github.rest.issues.update({ ...repo, issue_number: blindIssue.number, body: blindBody });
+                await github.rest.issues.createComment({
+                  ...repo, issue_number: blindIssue.number,
+                  body: `Erneut ohne Prüfung: Lauf ${now} ([Log](${runUrl})).`,
+                });
+                core.info(`Blind-Issue #${blindIssue.number} aktualisiert.`);
+              } else {
+                const created = await github.rest.issues.create({
+                  ...repo, title: BLIND_TITLE, body: blindBody, labels: [BLIND_LABEL],
+                });
+                core.info(`Blind-Issue #${created.data.number} angelegt.`);
+                // Einmalig (beim Wechsel auf «blind») im offenen Befund-Issue
+                // vermerken, dass dessen Stand nicht mehr geprueft wird.
+                const findings = await findOpen(LABEL, TITLE);
+                if (findings) {
+                  await github.rest.issues.createComment({
+                    ...repo, issue_number: findings.number,
+                    body: `Hinweis ${now}: Die automatische Prüfung liefert kein Ergebnis mehr `
+                      + `(siehe #${created.data.number}). Der Stand dieses Issues ist ab jetzt nicht mehr `
+                      + 'aktuell — bis ein Lauf wieder prüft, bitte lokal `tessera diff` laufen lassen.',
+                  });
+                }
+              }
+              return; // Befund-Issue unveraendert lassen: ohne Pruefung kein Urteil.
+            }
+
+            // Lauf hat wieder geprueft: ein offenes Blind-Issue schliessen.
+            const staleBlind = await findOpen(BLIND_LABEL, BLIND_TITLE);
+            if (staleBlind) {
+              await github.rest.issues.createComment({
+                ...repo, issue_number: staleBlind.number,
+                body: `Lauf ${now} hat wieder ${checked} Seite(n) verglichen ([Log](${runUrl})) — Issue wird geschlossen.`,
+              });
+              await github.rest.issues.update({ ...repo, issue_number: staleBlind.number, state: 'closed', state_reason: 'completed' });
+            }
 
             // Befunde: inhaltliche Aenderung oder toter Link (Umgebung ignorieren).
             const actionable = reports.filter(r => (r.changed && r.changed.length) || (r.dead && r.dead.length));
