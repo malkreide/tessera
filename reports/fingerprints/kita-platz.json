@@ -1,11 +1,11 @@
 {
   "id": "kita-platz",
-  "retrieved_at": "2026-10-14",
+  "retrieved_at": "2026-12-14",
   "urls": [
     {
       "url": "https://www.stadt-zuerich.ch/de/lebenslagen/jugend-und-familie/fruehe-kindheit/familienergaenzende-kinderbetreuung/betreuungskosten-und-subventionen.html",
-      "sha256": "4ccc55b6a5cad68a8910abf331314a1dd9182e551f073a39bc702e5fe3f60e29",
-      "chars": 3913,
+      "sha256": "5929b24bc85108e976d5d47eb78cf167fcbab6d5b632c092f76b8bac6aa5e766",
+      "chars": 3162,
       "text_file": "kita-platz/01-betreuungskosten-und-subventionen.txt"
     },
     {
@@ -16,8 +16,8 @@
     },
     {
       "url": "https://www.stadt-zuerich.ch/de/lebenslagen/jugend-und-familie/fruehe-kindheit/familienergaenzende-kinderbetreuung/faq.html",
-      "sha256": "32ed8172984e3eed28b821e04f3f73728ce422cdf99e2b927bdd28a237381233",
-      "chars": 12400,
+      "sha256": "6688e9c7cc7922e56223f386dbb6084d1bc04caabe44e4eb58c3d1dc069a3efb",
+      "chars": 12026,
       "text_file": "kita-platz/03-faq.txt"
     },
     {
