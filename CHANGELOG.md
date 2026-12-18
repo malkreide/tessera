@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Pilot report: addendum «Lauf L6 nach Quellenänderungen».** Five services
+  re-run after `diff` found changed pages (2026-12-14). Metrics with the
+  confirmed L6 pairings, the cp1252 crash (#117), partial-quote matching
+  (#118), the wrong check named in the PR text (#121), the `umzug-melden`
+  hand-file fixes (maschinerie-zuerich#417, #418), five reconciliation PRs
+  (maschinerie-zuerich#419–#423, all merged 2026-12-17), two adopted
+  references for `kita-platz` (#425) and the evidence-workflow gaps fixed in
+  maschinerie-zuerich#424. New open items 10 (commit the L6 fingerprint
+  baseline) and 11 (table quote format).
+
 ### Changed
 - **Step pairings for run L6.** `reports/eval/*.pairs.yaml` for
   `abfall`, `fundsache`, `heiraten`, `kita-platz` and `umzug-melden` follow
