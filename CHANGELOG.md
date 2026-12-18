@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Table quotes in maschinerie's spelling at the boundary** (#125). The crawl
+  writes `reports/raw/<id>/tabellen.json` with each table row in both forms:
+  tessera's «Kopf: Zelle; …» and maschinerie's `html-text.mjs` form, cells
+  separated by spaces and without headers. The reconciliation also finds hand
+  references quoted in maschinerie's form, including partial quotes. Reference
+  proposals and the `source_quote`s of a new service file go out in that form.
+  `out/<id>.json` and all gates stay in tessera's form. The PR body flags quotes
+  it cannot convert (partial row) and values whose unit was only in the column
+  header. Pilot report open item 11 is done.
 - **Change baselines after run L6** for `abfall`, `heiraten`, `umzug-melden`,
   `fundsache` and `kita-platz` (#123): written locally on 2026-12-14 with
   `tessera fingerprint`, because the GitHub runners cannot reach the source

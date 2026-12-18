@@ -63,6 +63,31 @@ Additive Step-Felder (optional, siehe «Additive kanonische Felder»):
 | `retrieved_at` | string (ISO 8601) | ja | tagesgenaues Datum oder Zeitstempel |
 | `status` | enum | nein | `verifiziert` (Default) \| `unverifiziert` – steuert das Grounding-Gate |
 
+### Zitate aus Tabellen
+
+`stadt-zuerich.ch` rendert Tabellen als Web-Komponente (`<stzh-datatable>`).
+Die beiden Repos lesen sie unterschiedlich:
+
+- **tessera** schreibt jede Zeile mit Spaltenköpfen: `Kopf: Zelle; Kopf: Zelle`.
+  In dieser Form laufen Grounding-Gate, Label↔Wert-Gate, `verify` und
+  `out/<id>.json`.
+- **maschinerie-zuerich** (`scripts/lib/html-text.mjs`, Gate `check:refs`)
+  schreibt die Zellen einer Zeile durch Leerzeichen getrennt, ohne Spaltenköpfe.
+
+Massgeblich für alles, was an maschinerie geht, ist deren Schreibweise. tessera
+wandelt darum erst an der Grenze um: beim Abgleich mit einer Handdatei und bei
+der Ausgabe (Beleg-Vorschläge im Abgleich-PR, `source_quote` einer neuen
+Leistungsdatei). Grundlage ist `reports/raw/<id>/tabellen.json`, das der Crawl
+mit beiden Formen je Zeile schreibt (lokal, nicht im Repo).
+
+- Ganze Zeilen werden ersetzt; mehrere Zeilen stehen durch ein Leerzeichen getrennt.
+- Ein Zitat mit nur einem Teil einer Zeile oder abweichender Schreibweise wird
+  **nicht** umgewandelt, sondern im PR zur Prüfung von Hand markiert.
+- Stand die Einheit nur im Spaltenkopf (`CHF: 30.--` → `30.--`), markiert der PR
+  das ebenfalls: Zitat und Label müssen den Wert noch eindeutig belegen.
+- Ohne `tabellen.json` (Crawl vor dieser Funktion) bleibt alles in tessera-Form;
+  ein neuer `crawl` schreibt die Datei.
+
 ## Beispiel (gekürzt)
 
 ```json
