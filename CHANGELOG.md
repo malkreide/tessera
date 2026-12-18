@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- **change-diff no longer stays silently green when it checked nothing** (#PRNR).
+- **change-diff no longer stays silently green when it checked nothing** (#126).
   In the run of 2026-12-15 the GitHub runner could not reach `stadt-zuerich.ch`. The gate
   then blocked every service, the run passed, and the findings issue (#44) kept
   its stale state without notice. `tessera diff --json` now reports `checked`
