@@ -431,6 +431,19 @@ Leistung keine Baseline (Exit 1). Weil das Gate-File git-ignoriert ist, laeuft
 in allen drei Workflows (`change-diff`, `link-rot`, `fingerprint`) zuerst
 `tessera preflight`.
 
+**Blinder Lauf:** `diff --json` meldet je Leistung `checked`, die Zahl der
+tatsaechlich verglichenen Seiten (gesperrte Leistungen: 0). Ist die Summe 0,
+obwohl es Baselines gibt — etwa weil der Runner die Quelldomain oder ihre
+ToU-Seite nicht erreicht, oder weil `diff.json` leer bzw. kaputt ist —, hat der
+Lauf nichts geprueft. Das ist keine Entwarnung: der Cron schreibt eine Warnung
+in Log und Job-Zusammenfassung, oeffnet bzw. aktualisiert ein eigenes Issue
+(Label `source-change-blind`, «Änderungsprüfung ohne Ergebnis — lokal prüfen»)
+mit dem Ersatzweg (lokal `tessera preflight` + `tessera diff`) und vermerkt
+einmalig im offenen Befund-Issue, dass dessen Stand nicht mehr geprueft wird.
+Das Befund-Issue bleibt sonst unveraendert. Vergleicht ein spaeterer Lauf
+wieder Seiten, schliesst sich das Blind-Issue selbst. Auch lokal warnt
+`tessera diff`, wenn keine einzige Seite geprueft wurde.
+
 Eine Baseline setzen oder erneuern geht auch ohne lokale Session: der manuell
 gestartete Workflow `fingerprint.yml` (`workflow_dispatch`, Eingabe `ids`)
 faehrt `tessera fingerprint` auf demselben Runner wie `change-diff.yml`, bricht
