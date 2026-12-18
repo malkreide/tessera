@@ -31,6 +31,7 @@ from tessera.pr import (  # noqa: E402
     _md_code,
     build_abgleich_report,
     build_pr_body,
+    convert_table_quotes,
     load_pairing,
 )
 
@@ -241,6 +242,92 @@ def test_pr_body_abgleich_mode() -> None:
     assert "Folge-Commit setzt" not in body
     normal = build_pr_body(PROC, _process(), [], META)
     assert "Folge-Commit setzt `tessera`" in normal and "## JSON" in normal
+
+
+_TABELLE = {
+    "https://www.stadt-zuerich.ch/abgabe": [
+        {
+            "tessera": "Hund: Erster Hund; Abgabe: Fr. 200.--",
+            "maschinerie": "Erster Hund Fr. 200.--",
+            "teile": ["Hund: Erster Hund", "Abgabe: Fr. 200.--"],
+        },
+        {
+            "tessera": "Hund: Jeder weitere Hund; CHF: 300.--",
+            "maschinerie": "Jeder weitere Hund 300.--",
+            "teile": ["Hund: Jeder weitere Hund", "CHF: 300.--"],
+        },
+    ]
+}
+
+
+def _tabellen_refs() -> list[dict]:
+    base = _process()["references"][1]
+    return [
+        {
+            **base,
+            "reference_id": 2,
+            "status": "verifiziert",
+            "source_quote": "Hund: Erster Hund; Abgabe: Fr. 200.--",
+        },
+        {**base, "reference_id": 3, "status": "verifiziert", "source_quote": "Abgabe: Fr. 200.--"},
+        {
+            **base,
+            "reference_id": 4,
+            "status": "verifiziert",
+            "source_quote": "Hund: Jeder weitere Hund; CHF: 300.--",
+        },
+    ]
+
+
+def test_table_quotes_converted_for_output_only() -> None:
+    """Ganze Zeilen gehen in maschinerie-Schreibweise raus; die Eingabe (und
+    damit out/<id>.json) bleibt in tessera-Form."""
+    refs = _process()["references"][:1] + _tabellen_refs()
+    out, notes = convert_table_quotes(refs, _TABELLE)
+    assert out[0] is refs[0], "Zitat ohne Tabelle bleibt unangetastet"
+    assert out[1]["source_quote"] == "Erster Hund Fr. 200.--", out[1]
+    assert refs[1]["source_quote"] == "Hund: Erster Hund; Abgabe: Fr. 200.--", "Eingabe nicht mutiert"
+    assert out[2]["source_quote"] == "Abgabe: Fr. 200.--", "Teilzeile wird nicht geraten"
+    assert out[3]["source_quote"] == "Jeder weitere Hund 300.--"
+    by_id = {n[0]: n[3] for n in notes}
+    assert set(by_id) == {2, 3, 4}, notes
+    assert by_id[2].converted and not by_id[2].problem and not by_id[2].unit_lost
+    assert by_id[3].problem and not by_id[3].converted
+    assert by_id[4].unit_lost
+
+
+def test_table_notes_in_pr_body() -> None:
+    """Der Body nennt je Beleg die tessera-Form oder den Pruefhinweis; bei
+    Problemen gibt es einen eigenen Checklistenpunkt."""
+    p = _process()
+    refs, notes = convert_table_quotes(p["references"][:1] + _tabellen_refs(), _TABELLE)
+    body = build_pr_body(PROC, {**p, "references": refs}, [], META, table_notes=notes)
+    assert "## Tabellenzitate — in maschinerie-Schreibweise" in body
+    assert "#2 «Hundeabgabe»: umgewandelt; tessera-Form: `Hund: Erster Hund; Abgabe: Fr. 200.--`" in body
+    assert "⚠️ #3 «Hundeabgabe»: Tabellenzitat nicht umwandelbar" in body
+    assert "⚠️ #4 «Hundeabgabe»: Einheit fehlt nach Umwandlung" in body
+    assert "**Tabellenzitate geprueft**" in body
+    # Reference-Tabelle und JSON zeigen den eingereichten Stand
+    assert "| `Erster Hund Fr. 200.--` |" in body
+    assert "#1 «Meldefrist»" not in body.split("## Tabellenzitate")[1].split("##")[0]
+
+
+def test_no_table_section_without_tables() -> None:
+    p = _process()
+    refs, notes = convert_table_quotes(p["references"] + _tabellen_refs(), None)
+    assert notes == [] and refs[2]["source_quote"].startswith("Hund: Erster Hund")
+    body = build_pr_body(PROC, p, [], META, table_notes=notes)
+    assert "Tabellenzitate" not in body
+
+
+def test_abgleich_proposals_in_maschinerie_form() -> None:
+    """Beleg-Vorschlaege im Abgleich-PR sind zum Uebernehmen in die Handdatei
+    gedacht — also in maschinerie-Schreibweise."""
+    rep = AbgleichReport()
+    rep.ref_proposals, notes = convert_table_quotes(_tabellen_refs()[:1], _TABELLE)
+    text = build_abgleich_report(rep, "data/prozesse/zh/hund-anmelden.json")
+    assert "`Erster Hund Fr. 200.--`" in text and "Hund: Erster Hund;" not in text
+    assert len(notes) == 1
 
 
 def test_load_pairing_without_file_is_reading_aid_only() -> None:
